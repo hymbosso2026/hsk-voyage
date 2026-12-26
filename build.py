@@ -11,7 +11,7 @@ def read(name):
 
 css = read("styles.css")
 data = read("data.js")
-js = "\n\n".join(read(n) for n in ["core.js", "views.js", "exercises.js", "games.js", "main.js"])
+js = "\n\n".join(read(n) for n in ["i18n.js", "core.js", "views.js", "exercises.js", "games.js", "main.js"])
 
 html = f"""<!DOCTYPE html>
 <html lang="fr">

@@ -8,13 +8,12 @@ function openRobotGame() {
   const targets = pick(day, ROUNDS);
   const distractors = shuffle(day.concat(prev)).filter(w => !targets.includes(w));
 
-  openExScreen('🤖 Jeu · Le Robot', 'Le robot prononce un mot en pinyin. Trouvez le bon caractère en moins de 10 secondes !', `
+  openExScreen(t('robot.title'), t('robot.sub'), `
     <div class="tac" id="robot-start" style="padding-top:30px">
       <div class="robot">🤖</div>
-      <h2 class="t2" style="margin-top:16px">Prêt à jouer ?</h2>
-      <p class="muted" style="margin-top:8px;max-width:460px;margin-left:auto;margin-right:auto;line-height:1.6">
-        ${ROUNDS} manches. Le robot prononce un mot (ou cliquez 🔊 pour réécouter). Vous avez <b>10 secondes</b> pour cliquer le bon caractère parmi 6. Sans réponse, le jeu continue automatiquement.</p>
-      <button class="btn gold" id="robot-go" style="margin-top:22px;font-size:16px;padding:15px 34px">▶️ Démarrer le jeu</button>
+      <h2 class="t2" style="margin-top:16px">${t('robot.ready')}</h2>
+      <p class="muted" style="margin-top:8px;max-width:460px;margin-left:auto;margin-right:auto;line-height:1.6">${t('robot.desc', { n: ROUNDS })}</p>
+      <button class="btn gold" id="robot-go" style="margin-top:22px;font-size:16px;padding:15px 34px">${t('robot.start')}</button>
     </div>`, () => { });
   let ri = 0, ok = 0, t0 = 0;
   let timer = null;
@@ -27,24 +26,23 @@ function openRobotGame() {
   function nextRound() {
     if (ri >= ROUNDS) return finish();
     const w = targets[ri];
-    // distracteurs : autres mots du jour + mots des jours précédents, sans doublons
     const pool = [];
     shuffle(day.concat(prev)).forEach(x => {
       if (x.h !== w.h && !pool.some(p => p.h === x.h) && pool.length < 5) pool.push(x);
     });
     const options = shuffle([w].concat(pool));
-    setRoundBadge(`Manche ${ri + 1}/${ROUNDS} · Score : ${ok}/${ri}`);
+    setRoundBadge(t('robot.score', { r: ri + 1, n: ROUNDS, ok, total: ri }));
     const body = $('#ex-screen .ex-body');
     body.innerHTML = `
       <div class="tac">
         <div class="robot" id="robot-anim">🤖</div>
-        <p class="muted" style="margin-top:8px" id="robot-say">Le robot parle… 🔊</p>
+        <p class="muted" style="margin-top:8px" id="robot-say">${t('robot.speaking')}</p>
         <div class="countdown"><i id="cd-bar" style="width:100%"></i></div>
         <div class="small muted" id="cd-txt">10 s</div>
         <div class="answer-grid" id="answer-grid">
           ${options.map(o => `<button class="answer-card hanzi-font" data-h="${esc(o.h)}">${esc(o.h)}</button>`).join('')}
         </div>
-        <button class="btn ghost sm" style="margin-top:18px" id="robot-replay">🔊 Réécouter</button>
+        <button class="btn ghost sm" style="margin-top:18px" id="robot-replay">${t('robot.relisten')}</button>
       </div>`;
     const anim = $('#robot-anim');
     anim.classList.add('talking');
@@ -73,7 +71,7 @@ function openRobotGame() {
       else {
         soundBad();
         $$('#answer-grid .answer-card').forEach(b => { if (b.dataset.h === w.h) b.classList.add('good'); });
-        $('#robot-say').innerHTML = `C'était <b class="hanzi-font">${esc(w.h)}</b> (${esc(w.p)}) — ${esc(tr(w))}`;
+        $('#robot-say').innerHTML = t('robot.was', { h: esc(w.h), p: esc(w.p), t: esc(tr(w)) });
       }
       ri++;
       setTimeout(nextRound, isOk ? 700 : 2000);
@@ -83,7 +81,7 @@ function openRobotGame() {
     clearInterval(timer);
     const score = Math.round(ok / ROUNDS * 100);
     recordScore(state.level, state.day, 'robot', 'best', score);
-    scoreScreen('🤖 Jeu · Le Robot', score, `${ok}/${ROUNDS} réponses correctes à temps.`, () => openRobotGame());
+    scoreScreen(t('robot.title'), score, t('ex.answersOk', { a: ok, b: ROUNDS }), () => openRobotGame());
   }
 }
 
@@ -91,16 +89,16 @@ function openRobotGame() {
 function openCardsGame() {
   const day = dayWords(state.level, state.day);
   const MODES = [
-    { id: 'h2t', name: 'Caractère → Sens', front: w => w.h, back: w => `${w.p} · ${tr(w)}` },
-    { id: 't2h', name: 'Sens → Caractère', front: w => tr(w), back: w => `${w.h} · ${w.p}` },
-    { id: 'p2h', name: 'Pinyin → Caractère', front: w => w.p, back: w => `${w.h} · ${tr(w)}` },
+    { id: 'h2t', name: t('cards.h2t'), front: w => w.h, back: w => `${w.p} · ${tr(w)}` },
+    { id: 't2h', name: t('cards.t2h'), front: w => tr(w), back: w => `${w.h} · ${w.p}` },
+    { id: 'p2h', name: t('cards.p2h'), front: w => w.p, back: w => `${w.h} · ${tr(w)}` },
   ];
   let mode = MODES[0];
   let deck = shuffle(day.slice());
   let idx = 0, knownFirst = 0, revised = 0;
   const PASSES = new Map(); // nb de passages par mot (max 3)
 
-  openExScreen('🃏 Jeu · Cartes mémoire', 'Retournez la carte, puis dites honnêtement si vous connaissiez le mot. Les cartes ratées reviennent jusqu\'à la maîtrise.', `
+  openExScreen(t('cards.title'), t('cards.sub'), `
     <div class="fc-mode" id="fc-modes">
       ${MODES.map(m => `<button class="btn ghost sm ${m === mode ? 'on' : ''}" data-fcm="${m.id}">${m.name}</button>`).join('')}
     </div>
@@ -126,8 +124,8 @@ function openCardsGame() {
     if (fc.classList.contains('flipped')) return;
     fc.classList.add('flipped');
     $('#fc-actions').innerHTML = `
-      <button class="btn" style="background:linear-gradient(135deg,#d33,#e63946)" id="fc-no">😕 À revoir</button>
-      <button class="btn" style="background:linear-gradient(135deg,#2fae7a,var(--jade))" id="fc-yes">😃 Je le savais</button>`;
+      <button class="btn" style="background:linear-gradient(135deg,#d33,#e63946)" id="fc-no">${t('cards.review')}</button>
+      <button class="btn" style="background:linear-gradient(135deg,#2fae7a,var(--jade))" id="fc-yes">${t('cards.knew')}</button>`;
     $('#fc-no').addEventListener('click', () => handleRate(false));
     $('#fc-yes').addEventListener('click', () => handleRate(true));
   });
@@ -143,7 +141,7 @@ function openCardsGame() {
         deck.push(moved);
         PASSES.set(w, passes + 1);
       } else {
-        deck.splice(idx, 1); // 3e échec : on abandonne le mot ce tour (il reviendra au prochain jeu)
+        deck.splice(idx, 1);
       }
     }
     if (deck.length === 0) return finish();
@@ -153,7 +151,7 @@ function openCardsGame() {
   function renderCard() {
     const w = deck[idx];
     fc.classList.remove('flipped');
-    $('#fc-actions').innerHTML = '<button class="btn ghost sm" id="fc-speak2">🔊 Prononcer</button>';
+    $('#fc-actions').innerHTML = `<button class="btn ghost sm" id="fc-speak2">${t('cards.pronounce')}</button>`;
     $('#fc-speak2').addEventListener('click', () => speak(w.h));
     const isHanzi = mode.front(w) === w.h;
     frontTxt.textContent = mode.front(w);
@@ -167,7 +165,7 @@ function openCardsGame() {
   }
   function updateProgress() {
     $('#fc-progress').innerHTML = `
-      <div class="flex" style="justify-content:space-between"><span class="small muted">Cartes restantes : ${deck.length}</span><span class="small muted">À revoir : ${revised}</span></div>
+      <div class="flex" style="justify-content:space-between"><span class="small muted">${t('cards.remaining', { n: deck.length })}</span><span class="small muted">${t('cards.reviewCount', { n: revised })}</span></div>
       <div class="progress-bar" style="margin-top:8px"><i style="width:${Math.round((day.length - deck.length) / day.length * 100)}%"></i></div>`;
   }
   function resetDeck() {
@@ -180,7 +178,7 @@ function openCardsGame() {
     recordScore(state.level, state.day, 'cards', 'best', score);
     fc.remove();
     $('#fc-actions').innerHTML = '';
-    scoreScreen('🃏 Jeu · Cartes mémoire', score, `${knownFirst}/${day.length} connus du premier coup · ${revised} révisions.`, () => openCardsGame());
+    scoreScreen(t('cards.title'), score, t('ex.knownFirst', { a: knownFirst, b: day.length, r: revised }), () => openCardsGame());
   }
   resetDeck();
 }

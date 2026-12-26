@@ -30,7 +30,7 @@ function setRoundBadge(txt) { const b = $('#ex-round-badge'); if (b) b.innerHTML
 
 function scoreScreen(title, score, extra, onReplay) {
   const stars = score >= 90 ? '⭐⭐⭐' : score >= 70 ? '⭐⭐' : score >= 50 ? '⭐' : '💪';
-  const msg = score >= 90 ? 'Excellent ! Niveau maître !' : score >= 70 ? 'Très bien, continuez !' : score >= 50 ? 'Pas mal — encore un effort !' : 'Révisez les mots et retentez.';
+  const msg = score >= 90 ? t('ex.great') : score >= 70 ? t('ex.good') : score >= 50 ? t('ex.ok') : t('ex.retry');
   const body = $('#ex-screen .ex-body');
   body.innerHTML = `
     <div class="score-screen">
@@ -39,8 +39,8 @@ function scoreScreen(title, score, extra, onReplay) {
       <p style="font-size:17px;font-weight:700">${msg}</p>
       ${extra ? `<p class="muted small" style="margin-top:10px">${extra}</p>` : ''}
       <div class="flex" style="justify-content:center;margin-top:26px;gap:12px">
-        ${onReplay ? '<button class="btn gold" data-replay>🔄 Rejouer</button>' : ''}
-        <button class="btn" data-ex-close>✅ Terminer</button>
+        ${onReplay ? `<button class="btn gold" data-replay>${t('ex.replay')}</button>` : ''}
+        <button class="btn" data-ex-close>${t('ex.finish')}</button>
       </div>
     </div>`;
   if (onReplay) body.querySelector('[data-replay]').addEventListener('click', onReplay);
@@ -51,9 +51,9 @@ function scoreScreen(title, score, extra, onReplay) {
 
 /* ================= EXERCICES 1 & 2 : RELIER AVEC FLÈCHES ================= */
 function openLinkExercise(mode, tier) {
-  const t = mode === 'pinyin'
-    ? { title: 'Exercice 1 · Caractères ↔ Pinyin', sub: 'Cliquez un caractère, puis son pinyin : une flèche les reliera.' }
-    : { title: 'Exercice 2 · Caractères ↔ Traduction', sub: 'Cliquez un caractère, puis sa traduction : une flèche les reliera.' };
+  const tt = mode === 'pinyin'
+    ? { title: t('ex1.title'), sub: t('ex1.sub') }
+    : { title: t('ex2.title'), sub: t('ex2.sub') };
   const sizes = { t1: 5, t2: 0, t3: 0 };
   const day = dayWords(state.level, state.day);
   let base = [];
@@ -68,11 +68,11 @@ function openLinkExercise(mode, tier) {
 
   let ri = 0, cumScore = 0, cumCorrect = 0, answered = 0;
 
-  openExScreen(t.title, t.sub + ` · Niveau ${tier.toUpperCase()}`, '', () => renderRound());
+  openExScreen(tt.title, tt.sub + ` · ${tier.toUpperCase()}`, '', () => renderRound());
 
   function renderRound() {
     const words = rounds[ri];
-    setRoundBadge(`Manche ${ri + 1}/${rounds.length} · ${total} mots`);
+    setRoundBadge(t('ex.manche') + ' ' + (ri + 1) + '/' + rounds.length + ' · ' + total + ' ' + t('ex.mots'));
     const rightItems = words.map((w, i) => ({ idx: i, txt: mode === 'pinyin' ? w.p : tr(w) }));
     const body = $('#ex-screen .ex-body');
     body.innerHTML = `
@@ -86,9 +86,9 @@ function openLinkExercise(mode, tier) {
         <svg class="svg-lines" id="svg-lines"></svg>
       </div>
       <div class="flex" style="justify-content:center;margin-top:22px;gap:12px">
-        <button class="btn ghost" id="btn-undo">↩️ Défaire</button>
-        <button class="btn ghost" id="btn-clear">🧹 Tout effacer</button>
-        <button class="btn" id="btn-validate" disabled>✅ Valider</button>
+        <button class="btn ghost" id="btn-undo">${t('ex.undo')}</button>
+        <button class="btn ghost" id="btn-clear">${t('ex.clear')}</button>
+        <button class="btn" id="btn-validate" disabled>${t('ex.validate')}</button>
       </div>`;
     const pairs = [];
     let selL = null;
@@ -155,7 +155,7 @@ function openLinkExercise(mode, tier) {
           if (ri + 1 < rounds.length) { ri++; renderRound(); }
           else {
             recordScore(state.level, state.day, mode === 'pinyin' ? 'ex1' : 'ex2', tier, cumScore);
-            scoreScreen(t.title, cumScore, `${cumCorrect}/${answered} bonnes liaisons.`, () => { cumScore = 0; cumCorrect = 0; answered = 0; ri = 0; renderRound(); });
+            scoreScreen(tt.title, cumScore, t('ex.correctLinks', { a: cumCorrect, b: answered }), () => { cumScore = 0; cumCorrect = 0; answered = 0; ri = 0; renderRound(); });
           }
         });
       }, 1100);
@@ -167,9 +167,9 @@ function openLinkExercise(mode, tier) {
       <div class="score-screen">
         <div class="score-big ${score >= PASS_SCORE ? 'jade' : 'gold'}">${score}%</div>
         <div class="stars">${score >= 90 ? '⭐⭐⭐' : score >= PASS_SCORE ? '⭐⭐' : score >= 50 ? '⭐' : '💪'}</div>
-        <p style="font-weight:700;font-size:17px">${correct}/${n} liaisons correctes</p>
+        <p style="font-weight:700;font-size:17px">${t('ex.correctLinks', { a: correct, b: n })}</p>
         <div class="flex" style="justify-content:center;margin-top:22px;gap:12px">
-          <button class="btn" id="btn-next">${ri + 1 < rounds.length ? 'Manche suivante ▶' : 'Résultat final ▶'}</button>
+          <button class="btn" id="btn-next">${ri + 1 < rounds.length ? t('ex.nextRound') : t('ex.final')}</button>
         </div>
       </div>`;
     body.querySelector('#btn-next').addEventListener('click', next);
@@ -182,20 +182,20 @@ function openPairsExercise() {
   const ROUND = 10;
   const rounds = [];
   for (let i = 0; i < day.length; i += ROUND) rounds.push(day.slice(i, i + ROUND));
-  let ri = 0, mistakes = 0, firstTry = 0, tried = 0;
+  let ri = 0, mistakes = 0;
 
-  openExScreen('Exercice 3 · Paires mélangées', 'Associez chaque caractère à son pinyin : cliquez un caractère puis son pinyin.', '', () => renderRound());
+  openExScreen(t('ex3.title'), t('ex3.sub'), '', () => renderRound());
 
   function renderRound() {
     const words = shuffle(rounds[ri]);
-    setRoundBadge(`Manche ${ri + 1}/${rounds.length} · ${day.length} mots`);
+    setRoundBadge(t('ex.manche') + ' ' + (ri + 1) + '/' + rounds.length + ' · ' + day.length + ' ' + t('ex.mots'));
     const cards = shuffle(
       words.map((w, i) => ({ key: i, txt: w.h, type: 'h', cls: 'hanzi-font', big: true }))
         .concat(words.map((w, i) => ({ key: i, txt: w.p, type: 'p', cls: '', big: false })))
     );
     const body = $('#ex-screen .ex-body');
     body.innerHTML = `
-      <p class="muted tac">${words.length} paires à former — les cartes sont versées en désordre.</p>
+      <p class="muted tac">${t('ex.pairsToForm', { n: words.length })}</p>
       <div class="pair-grid" id="pair-grid">
         ${cards.map((c, i) => `<div class="pair-card ${c.cls}" data-idx="${i}" data-key="${c.key}" data-type="${c.type}" style="${c.big ? 'font-size:24px' : 'font-size:15px'}"><span class="badge">${c.type === 'h' ? '字' : '音'}</span>${esc(c.txt)}</div>`).join('')}
       </div>
@@ -212,20 +212,19 @@ function openPairsExercise() {
       if (sel.dataset.type === el.dataset.type) { sel.classList.remove('sel'); sel = el; el.classList.add('sel'); soundClick(); return; }
       const ok = sel.dataset.key === el.dataset.key;
       if (ok) {
-        matched++; tried++;
+        matched++;
         sel.classList.remove('sel'); sel.classList.add('matched');
         el.classList.add('matched');
         soundOk();
         sel = null;
         if (matched === words.length) {
-          const score = Math.round((words.length - roundMistakes) / words.length * 100);
           mistakes += roundMistakes;
           setTimeout(() => {
             if (ri + 1 < rounds.length) { ri++; renderRound(); }
             else {
-              const totalScore = Math.round((day.length - mistakes) / day.length * 100);
+              const totalScore = Math.max(0, Math.round((day.length - mistakes) / day.length * 100));
               recordScore(state.level, state.day, 'ex3', 'go', totalScore);
-              scoreScreen('Exercice 3 · Paires mélangées', totalScore, `${day.length - mistakes}/${day.length} paires trouvées du premier coup.`, () => { ri = 0; mistakes = 0; renderRound(); });
+              scoreScreen(t('ex3.title'), totalScore, t('ex.pairsFirst', { a: Math.max(0, day.length - mistakes), b: day.length }), () => { ri = 0; mistakes = 0; renderRound(); });
             }
           }, 800);
         }
@@ -248,7 +247,7 @@ function openBuilderExercise() {
   const targets = pick(day, Math.min(ROUNDS, day.length));
   let ri = 0, correct = 0;
 
-  openExScreen('Exercice 4 · Composer les caractères', 'Le pinyin vous guide : choisissez les caractères dans l\'ordre pour former le mot.', '', () => renderRound());
+  openExScreen(t('ex4.title'), t('ex4.sub'), '', () => renderRound());
 
   function renderRound() {
     const w = targets[ri];
@@ -260,7 +259,7 @@ function openBuilderExercise() {
       return decoyChars.length >= nd;
     });
     const tiles = shuffle(chars.concat(decoyChars));
-    setRoundBadge(`Mot ${ri + 1}/${targets.length}`);
+    setRoundBadge(t('ex.mot') + ' ' + (ri + 1) + '/' + targets.length);
     const body = $('#ex-screen .ex-body');
     body.innerHTML = `
       <div class="builder-target">
@@ -270,13 +269,13 @@ function openBuilderExercise() {
           ${chars.map((c, i) => `<div class="builder-slot" data-slot="${i}"></div>`).join('')}
         </div>
       </div>
-      <p class="muted tac">Choisissez les caractères ci-dessous pour composer le mot (${chars.length} caractère${chars.length > 1 ? 's' : ''}).</p>
+      <p class="muted tac">${t('ex.chooseChars', { n: chars.length })}</p>
       <div class="tile-pool" id="tile-pool">
         ${tiles.map(c => `<button class="tile hanzi-font" data-c="${esc(c)}">${esc(c)}</button>`).join('')}
       </div>
       <div class="flex" style="justify-content:center;margin-top:22px;gap:12px">
-        <button class="btn ghost" id="btn-undo2">↩️ Effacer</button>
-        <button class="btn" id="btn-check" disabled>✅ Vérifier</button>
+        <button class="btn ghost" id="btn-undo2">${t('ex.erase')}</button>
+        <button class="btn" id="btn-check" disabled>${t('ex.verify')}</button>
       </div>`;
     const slots = $$('#builder-slots .builder-slot');
     let filled = [];
@@ -316,17 +315,17 @@ function openBuilderExercise() {
       body2.innerHTML = `
         <div class="score-screen">
           <div style="font-size:52px">${ok ? '✅' : '❌'}</div>
-          <p style="margin-top:12px;font-weight:700;font-size:17px">${ok ? 'Bravo, mot correct !' : 'La bonne réponse était :'}</p>
+          <p style="margin-top:12px;font-weight:700;font-size:17px">${ok ? t('ex.goodWord') : t('ex.rightWas')}</p>
           <p class="hanzi-font" style="font-size:34px;margin-top:8px">${esc(w.h)}</p>
           <p class="muted" style="margin-top:6px">${esc(w.p)} — ${esc(tr(w))}</p>
-          <button class="btn" style="margin-top:22px" id="btn-nextw">${ri + 1 < targets.length ? 'Mot suivant ▶' : 'Résultat final ▶'}</button>
+          <button class="btn" style="margin-top:22px" id="btn-nextw">${ri + 1 < targets.length ? t('ex.next') : t('ex.final')}</button>
         </div>`;
       $('#btn-nextw').addEventListener('click', () => {
         if (ri + 1 < targets.length) { ri++; renderRound(); }
         else {
           const score = Math.round(correct / targets.length * 100);
           recordScore(state.level, state.day, 'ex4', 'go', score);
-          scoreScreen('Exercice 4 · Composer les caractères', score, `${correct}/${targets.length} mots formés correctement.`, () => { ri = 0; correct = 0; renderRound(); });
+          scoreScreen(t('ex4.title'), score, t('ex.wordsOk', { a: correct, b: targets.length }), () => { ri = 0; correct = 0; renderRound(); });
         }
       });
     });
@@ -346,20 +345,20 @@ function openClozeExercise() {
     w => `汉字的写法：<span class="cloze-slot empty" data-i="${words.indexOf(w)}">····</span>（<span class="cloze-hint">${esc(w.p)}</span>），意思是《${esc(tr(w))}》。`,
   ];
 
-  openExScreen('Exercice 5 · Texte à trous', 'Complétez chaque vide avec le mot en caractères, guidé par le pinyin.', '', () => {
-    setRoundBadge(`${words.length} trous à compléter`);
+  openExScreen(t('ex5.title'), t('ex5.sub'), '', () => {
+    setRoundBadge(t('ex.trous', { n: words.length }));
     const body = $('#ex-screen .ex-body');
     body.innerHTML = `
       <div class="cloze-text hanzi-font" id="cloze-text">
         ${words.map((w, i) => `<p style="margin-bottom:10px">${i + 1}. ${frames[i % frames.length](w)}</p>`).join('')}
       </div>
-      <p class="muted tac" style="margin-top:16px">Cliquez un trou, puis choisissez le mot ci-dessous.</p>
+      <p class="muted tac" style="margin-top:16px">${t('ex.clickHole')}</p>
       <div class="cloze-pool" id="cloze-pool">
         ${pool.map(w => `<button class="cloze-chip hanzi-font" data-w="${esc(w.h)}">${esc(w.h)}</button>`).join('')}
       </div>
       <div class="flex" style="justify-content:center;margin-top:22px;gap:12px">
-        <button class="btn ghost" id="btn-clr">🧹 Effacer</button>
-        <button class="btn" id="btn-ver" disabled>✅ Vérifier</button>
+        <button class="btn ghost" id="btn-clr">${t('ex.clear')}</button>
+        <button class="btn" id="btn-ver" disabled>${t('ex.verify')}</button>
       </div>`;
     let active = null;
     const slots = $$('#cloze-text .cloze-slot');
@@ -405,7 +404,7 @@ function openClozeExercise() {
       if (score >= PASS_SCORE) soundOk(); else soundBad();
       setTimeout(() => {
         recordScore(state.level, state.day, 'ex5', 'go', score);
-        scoreScreen('Exercice 5 · Texte à trous', score, `${ok}/${words.length} trous correctement remplis.`, () => { openClozeExercise(); });
+        scoreScreen(t('ex5.title'), score, t('ex.holesOk', { a: ok, b: words.length }), () => { openClozeExercise(); });
       }, 1200);
     });
   });

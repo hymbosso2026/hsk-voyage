@@ -1,13 +1,13 @@
 /* ============ HSK VOYAGE — Noyau (état, auth, utilitaires) ============ */
 'use strict';
 
-const LS = { users: 'hv_users', session: 'hv_session', notif: 'hv_notif', progress: 'hv_progress', settings: 'hv_settings' };
+const LS = { users: 'hv_users', session: 'hv_session', notif: 'hv_notif', progress: 'hv_progress', settings: 'hv_settings', ui: 'hv_ui', uiSet: 'hv_ui_set' };
 const LEVELS = [
-  { id: 1, name: 'HSK 1', tag: 'Débutant', color: '#3ecf8e', desc: 'Les bases absolues : salutations, nombres, vie quotidienne. 150 mots.' },
-  { id: 2, name: 'HSK 2', tag: 'Élémentaire', color: '#59b7ff', desc: 'Conversations simples et situations courantes. 200 mots.' },
-  { id: 3, name: 'HSK 3', tag: 'Intermédiaire', color: '#9d7bff', desc: 'Des phrases plus riches et la vie en société. 500 mots.' },
-  { id: 4, name: 'HSK 4', tag: 'Intermédiaire +', color: '#f5c56b', desc: 'Discussions approfondies, études et travail. 1 189 mots.' },
-  { id: 5, name: 'HSK 5', tag: 'Avancé', color: '#e63946', desc: 'Presse, débats et expressions nuancées. 1 600 mots.' },
+  { id: 1, name: 'HSK 1', color: '#3ecf8e' },
+  { id: 2, name: 'HSK 2', color: '#59b7ff' },
+  { id: 3, name: 'HSK 3', color: '#9d7bff' },
+  { id: 4, name: 'HSK 4', color: '#f5c56b' },
+  { id: 5, name: 'HSK 5', color: '#e63946' },
 ];
 const LANGS = [
   { id: 'fr', name: 'Français', flag: '🇫🇷' },
@@ -15,11 +15,13 @@ const LANGS = [
 ];
 const TOTAL_DAYS = 30;
 const PASS_SCORE = 80;
+const VERIFY_MINUTES = 10;
 
 let state = {
   user: null,            // objet utilisateur courant
-  lang: 'fr',            // langue d'apprentissage sélectionnée
-  view: 'auth',          // auth | home | learn | discovery | progress | settings
+  ui: 'fr',              // langue de l'interface (24 langues)
+  lang: 'fr',            // langue d'apprentissage sélectionnée (fr/en)
+  view: 'splash',        // splash | onboard | auth | verify | home | learn | discovery | progress | settings
   level: null,
   day: null,
 };
@@ -33,6 +35,9 @@ const store = {
 function progressKey(email) { return LS.progress + '_' + email; }
 function notifKey(email) { return LS.notif + '_' + email; }
 function settingsKey(email) { return LS.settings + '_' + email; }
+
+// Restaure la langue d'interface persistée (défaut : français).
+state.ui = store.get(LS.ui, 'fr') || 'fr';
 
 function getProgress() { return store.get(progressKey(state.user.email), { lang: null, current: { level: 1, day: 1 }, levels: {}, badges: [] }); }
 function saveProgress(p) { store.set(progressKey(state.user.email), p); }
@@ -59,26 +64,48 @@ function unreadCount() {
   return getNotifs().filter(n => !n.read).length;
 }
 
-/* ---------- email de bienvenue (EmailJS, optionnel) ---------- */
-function sendWelcomeEmail(userName, userEmail) {
-  const s = getSettings(userEmail);
-  const cfg = s.emailjs;
-  if (!cfg.service || !cfg.template || !cfg.pubkey) return Promise.resolve('not-configured');
-  const script = document.createElement('script');
+/* ---------- Emails via EmailJS (optionnel) ---------- */
+function loadEmailJS() {
+  if (window.emailjs) return Promise.resolve(true);
   return new Promise(resolve => {
-    script.src = 'https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js';
-    script.onload = () => {
-      emailjs.init({ publicKey: cfg.pubkey });
-      emailjs.send(cfg.service, cfg.template, {
-        to_email: userEmail,
-        user_name: userName,
-        app_name: 'HSK Voyage',
-      }).then(() => resolve('sent')).catch(() => resolve('error'));
-    };
-    script.onerror = () => resolve('error');
-    document.head.appendChild(script);
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js';
+    s.onload = () => resolve(true);
+    s.onerror = () => resolve(false);
+    document.head.appendChild(s);
   });
 }
+async function emailjsSend(email, templateVars) {
+  const cfg = getSettings(email).emailjs;
+  if (!cfg.service || !cfg.template || !cfg.pubkey) return 'not-configured';
+  const ok = await loadEmailJS();
+  if (!ok) return 'error';
+  try {
+    window.emailjs.init({ publicKey: cfg.pubkey });
+    await window.emailjs.send(cfg.service, cfg.template, templateVars);
+    return 'sent';
+  } catch (e) { return 'error'; }
+}
+function sendWelcomeEmail(userName, userEmail) {
+  return emailjsSend(userEmail, {
+    to_email: userEmail,
+    user_name: userName,
+    app_name: 'HSK Voyage',
+    code: '—',
+  });
+}
+function sendVerificationEmail(userName, userEmail, code) {
+  return emailjsSend(userEmail, {
+    to_email: userEmail,
+    user_name: userName,
+    app_name: 'HSK Voyage',
+    code: String(code),
+  });
+}
+
+/* ---------- code de vérification (client-side) ---------- */
+function genCode() { return String(Math.floor(100000 + Math.random() * 900000)); }
+function genCodeExp() { return Date.now() + VERIFY_MINUTES * 60 * 1000; }
 
 /* ---------- audio & sons ---------- */
 let audioCtx = null;
@@ -98,7 +125,7 @@ function soundBad() { beep(220, 0.22, 'triangle'); }
 function soundClick() { beep(660, 0.06); }
 
 function speak(text, rate) {
-  if (!('speechSynthesis' in window)) { toast('🔇 Synthèse vocale indisponible'); return; }
+  if (!('speechSynthesis' in window)) { toast(t('toast.voiceUnavail')); return; }
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
   u.lang = 'zh-CN';
@@ -117,7 +144,7 @@ function shuffle(arr) { const a = arr.slice(); for (let i = a.length - 1; i > 0;
 function randInt(n) { return Math.floor(Math.random() * n); }
 function pick(arr, n) { return shuffle(arr).slice(0, n); }
 function tr(w) { return w[state.lang] || w.f || w.e || ''; }
-function fmtDate(ts) { return new Date(ts).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }); }
+function fmtDate(ts) { return new Date(ts).toLocaleDateString(state.ui === 'fr' ? 'fr-FR' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); }
 function toast(msg, ms) {
   const t = document.createElement('div');
   t.className = 'toast'; t.textContent = msg;
@@ -219,27 +246,27 @@ function allScores() {
 
 /* ---------- badges ---------- */
 const BADGES = [
-  { id: 'welcome', icon: '🎉', name: 'Bienvenue à bord' },
-  { id: 'first', icon: '🚀', name: 'Premier exercice' },
-  { id: 'day1', icon: '📖', name: 'Premier jour terminé' },
-  { id: 'day7', icon: '🔥', name: '7 jours de voyage' },
-  { id: 'day15', icon: '🧭', name: '15 jours de voyage' },
-  { id: 'day30', icon: '🏔️', name: '30 jours accomplis' },
-  { id: 'master1', icon: '🥇', name: 'Maître HSK 1' },
-  { id: 'master2', icon: '🥈', name: 'Maître HSK 2' },
-  { id: 'master3', icon: '🥉', name: 'Maître HSK 3' },
-  { id: 'master4', icon: '🎖️', name: 'Maître HSK 4' },
-  { id: 'master5', icon: '👑', name: 'Maître HSK 5' },
-  { id: 'ear', icon: '👂', name: 'Oreille d\'or (robot 100%)' },
-  { id: 'memory', icon: '🧠', name: 'Cerveau brillant (cartes 100%)' },
+  { id: 'welcome', icon: '🎉' },
+  { id: 'first', icon: '🚀' },
+  { id: 'day1', icon: '📖' },
+  { id: 'day7', icon: '🔥' },
+  { id: 'day15', icon: '🧭' },
+  { id: 'day30', icon: '🏔️' },
+  { id: 'master1', icon: '🥇' },
+  { id: 'master2', icon: '🥈' },
+  { id: 'master3', icon: '🥉' },
+  { id: 'master4', icon: '🎖️' },
+  { id: 'master5', icon: '👑' },
+  { id: 'ear', icon: '👂' },
+  { id: 'memory', icon: '🧠' },
 ];
+function badgeName(id) { return t('bd.' + id); }
 function checkBadges() {
   const p = getProgress();
   const gained = [];
   const have = new Set(p.badges);
   const all = allScores();
   if (all.length && !have.has('first')) gained.push('first');
-  // compter les journées COMPLÈTES (toutes activités faites)
   let fullDays = 0;
   Object.keys(p.levels || {}).forEach(lv => {
     const lvl = p.levels[lv];
@@ -271,8 +298,7 @@ function checkBadges() {
     p.badges = p.badges.concat(gained);
     saveProgress(p);
     gained.forEach(id => {
-      const b = BADGES.find(x => x.id === id);
-      if (b) { addNotification(state.user.email, b.icon, 'Badge débloqué !', b.name); }
+      addNotification(state.user.email, (BADGES.find(x => x.id === id) || {}).icon || '🏅', t('notif.badge'), badgeName(id));
     });
     if (state.view === 'progress') render();
   }
@@ -281,39 +307,69 @@ function checkBadges() {
 /* ---------- auth ---------- */
 async function doRegister(name, email, pw) {
   const users = store.get(LS.users, []);
-  if (users.some(u => u.email === email)) return { ok: false, msg: 'Un compte existe déjà avec cet email.' };
+  if (users.some(u => u.email === email)) return { ok: false, msg: 'err.exists' };
   const salt = Math.random().toString(36).slice(2) + Date.now().toString(36);
   const passHash = await hashPassword(pw, salt);
-  const user = { name, email, salt, passHash, createdAt: Date.now(), lang: 'fr' };
+  const code = genCode();
+  const user = {
+    name, email, salt, passHash, createdAt: Date.now(), lang: 'fr',
+    verified: false, code, codeExp: genCodeExp(),
+  };
   users.push(user);
   store.set(LS.users, users);
   // notification de bienvenue pour la première inscription
-  addNotification(email, '🎉', 'Bienvenue à bord, ' + name + ' !', 'Votre voyage HSK commence. Choisissez votre langue et votre niveau pour démarrer.');
-  const mailStatus = await sendWelcomeEmail(name, email);
-  return { ok: true, mailStatus };
+  addNotification(email, '🎉', t('notif.welcome', { name }), t('notif.welcomeDesc'));
+  const mailStatus = await sendVerificationEmail(name, email, code);
+  return { ok: true, mailStatus, code };
 }
 async function doLogin(email, pw) {
   const users = store.get(LS.users, []);
   const u = users.find(x => x.email === email);
-  if (!u) return { ok: false, msg: 'Aucun compte trouvé avec cet email. Inscrivez-vous d\'abord.' };
+  if (!u) return { ok: false, msg: 'err.nouser' };
   const h = await hashPassword(pw, u.salt);
-  if (h !== u.passHash) return { ok: false, msg: 'Mot de passe incorrect.' };
+  if (h !== u.passHash) return { ok: false, msg: 'err.badpw' };
+  // Les anciens comptes (sans champ `verified`) sont considérés comme vérifiés.
+  if (u.verified === false) return { ok: false, unverified: true, email };
   store.set(LS.session, { email });
   return { ok: true };
+}
+function doVerify(email, code) {
+  const users = store.get(LS.users, []);
+  const u = users.find(x => x.email === email);
+  if (!u) return { ok: false, msg: 'err.nouser' };
+  if (u.verified !== false) return { ok: true, already: true };
+  if (Date.now() > (u.codeExp || 0)) return { ok: false, msg: 'verify.expired' };
+  if (String(code).trim() !== String(u.code)) return { ok: false, msg: 'verify.wrong' };
+  u.verified = true; u.code = null; u.codeExp = null;
+  store.set(LS.users, users);
+  return { ok: true };
+}
+async function resendCode(email) {
+  const users = store.get(LS.users, []);
+  const u = users.find(x => x.email === email);
+  if (!u) return { ok: false, msg: 'err.nouser' };
+  u.code = genCode(); u.codeExp = genCodeExp();
+  store.set(LS.users, users);
+  const mailStatus = await sendVerificationEmail(u.name, u.email, u.code);
+  return { ok: true, mailStatus, code: u.code };
 }
 function doLogout() {
   store.del(LS.session);
   state.user = null;
   state.view = 'auth';
   render();
-  toast('👋 À bientôt !');
+  toast(t('shell.byebye'));
 }
 
 /* ---------- rendu principal ---------- */
 function render() {
   const app = $('#app');
-  if (state.view === 'auth') { app.innerHTML = viewAuth(); bindAuth(); return; }
-  if (!state.user) { app.innerHTML = viewAuth(); bindAuth(); return; }
+  if (!state.user) {
+    if (state.view === 'verify') { app.innerHTML = viewVerify(); bindVerify(); return; }
+    if (state.view === 'onboard') { app.innerHTML = viewOnboard(); bindOnboard(); return; }
+    if (state.view === 'splash') { app.innerHTML = viewSplash(); bindSplash(); return; }
+    app.innerHTML = viewAuth(); bindAuth(); return;
+  }
   app.innerHTML = viewShell() + viewMain();
   bindShell();
   bindView();
