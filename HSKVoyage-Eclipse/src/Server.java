@@ -202,6 +202,9 @@ public class Server {
             params.put("user_name", name);
             params.put("app_name", "HSK Voyage");
             params.put("code", code);
+            params.put("otp", code);
+            params.put("subject", "HSK Voyage - code de vérification");
+            params.put("message", "Bonjour " + name + ",\n\nVotre code de vérification HSK Voyage est : " + code + "\n\nCe code est valable 10 minutes.\n\nÀ bientôt,\nL'équipe HSK Voyage");
             Map<String, Object> body = new LinkedHashMap<>();
             body.put("service_id", EMAILJS_SERVICE);
             body.put("template_id", EMAILJS_TEMPLATE);
