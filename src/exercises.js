@@ -717,9 +717,9 @@ function openPhraseExercise(tier) {
 function openExamTest(tier) {
   const day = dayWords(state.level, state.day);
   const cfg = {
-    t1: { daysBack: 1, rounds: 8 },
-    t2: { daysBack: 6, rounds: 12 },
-    t3: { daysBack: 30, rounds: 15 },
+    t1: { daysBack: 1, rounds: 12, minutes: 3 },
+    t2: { daysBack: 6, rounds: 18, minutes: 4 },
+    t3: { daysBack: 30, rounds: 24, minutes: 5 },
   }[tier];
   let pool;
   if (cfg.daysBack >= 30) {
@@ -734,8 +734,8 @@ function openExamTest(tier) {
   pool = shuffle(pool);
   const total = Math.min(cfg.rounds, pool.length);
   const wordsList = shuffle(pool).slice(0, total);
-  const TYPES = ['py2h', 'h2t', 'listen', 'compose'];
-  let qi = 0, correct = 0, missed = [], timer = null;
+  const TYPES = ['py2h', 'h2t', 'listen', 'compose', 'p2t', 'h2p'];
+  let qi = 0, correct = 0, missed = [], timer = null, finished = false, deadline = null, gTimer = null;
 
   openExScreen(t('act13.title'), t('act13.sub'), `
     <div class="tac" id="exam-start" style="padding-top:30px">
@@ -745,12 +745,37 @@ function openExamTest(tier) {
       <button class="btn gold" id="exam-go" style="margin-top:22px;font-size:16px;padding:15px 34px">${t('robot.start')}</button>
     </div>`, () => { });
 
+  // Chronomètre global + nettoyage à la fermeture
+  const badge = $('#ex-round-badge');
+  if (badge) badge.insertAdjacentHTML('beforebegin', '<div id="exam-time" class="ex-round-badge" style="color:var(--gold)"></div>');
+  const closeBtn = $('#ex-screen [data-ex-close]');
+  if (closeBtn) closeBtn.addEventListener('click', () => { clearInterval(gTimer); });
+
   $('#exam-go').addEventListener('click', () => {
     try { const c = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); c.resume(); audioCtx = audioCtx || c; } catch (e) { }
+    startClock();
     nextQ();
   });
 
+  function startClock() {
+    deadline = Date.now() + cfg.minutes * 60000;
+    updateClock();
+    gTimer = setInterval(() => {
+      const rem = deadline - Date.now();
+      if (rem <= 0) { clearInterval(gTimer); finish(); return; }
+      updateClock();
+    }, 500);
+  }
+  function updateClock() {
+    const el = $('#exam-time');
+    if (!el) { clearInterval(gTimer); return; }
+    const rem = Math.max(0, deadline - Date.now());
+    const m = Math.floor(rem / 60000), s = Math.floor((rem % 60000) / 1000);
+    el.textContent = '⏱ ' + m + ':' + String(s).padStart(2, '0');
+  }
+
   function nextQ() {
+    if (finished) return;
     if (qi >= wordsList.length) return finish();
     const w = wordsList[qi];
     const type = TYPES[qi % TYPES.length];
@@ -758,10 +783,13 @@ function openExamTest(tier) {
     if (type === 'py2h') renderPy2h(w);
     else if (type === 'h2t') renderH2t(w);
     else if (type === 'listen') renderListen(w);
+    else if (type === 'p2t') renderP2t(w);
+    else if (type === 'h2p') renderH2p(w);
     else renderCompose(w);
   }
 
   function after(ok) {
+    if (finished) return;
     if (ok) { correct++; soundOk(); }
     else {
       soundBad();
@@ -864,6 +892,52 @@ function openExamTest(tier) {
     }
   }
 
+  function renderP2t(w) {
+    const opts = shuffle([w].concat(shuffle(pool.filter(x => x.h !== w.h && tr(x) !== tr(w))).slice(0, 3)));
+    const body = $('#ex-screen .ex-body');
+    body.innerHTML = `
+      <div class="tac" style="margin-top:10px">
+        <p class="muted">${t('rapid.inst')}</p>
+        <div class="fc-hz hanzi-font" style="font-size:46px;color:var(--gold);margin:20px 0 10px">${esc(w.p)}</div>
+        <div class="answer-grid" id="exam-grid" style="max-width:640px;margin:18px auto 0">
+          ${opts.map(o => `<button class="answer-card" data-h="${esc(o.h)}" style="font-size:15px">${esc(tr(o))}</button>`).join('')}
+        </div>
+      </div>`;
+    $$('#exam-grid .answer-card').forEach(b => b.addEventListener('click', () => {
+      if (b.classList.contains('good') || b.classList.contains('bad')) return;
+      const ok = b.dataset.h === w.h;
+      if (ok) b.classList.add('good');
+      else {
+        b.classList.add('bad');
+        $$('#exam-grid .answer-card').forEach(x => { if (x.dataset.h === w.h) x.classList.add('good'); });
+      }
+      after(ok);
+    }));
+  }
+
+  function renderH2p(w) {
+    const opts = shuffle([w].concat(shuffle(pool.filter(x => x.h !== w.h && x.p !== w.p)).slice(0, 3)));
+    const body = $('#ex-screen .ex-body');
+    body.innerHTML = `
+      <div class="tac" style="margin-top:10px">
+        <p class="muted">${t('qcm.choose')}</p>
+        <div class="fc-hz hanzi-font" style="font-size:46px;margin:20px 0 10px">${esc(w.h)}</div>
+        <div class="answer-grid" id="exam-grid" style="max-width:640px;margin:18px auto 0">
+          ${opts.map(o => `<button class="answer-card" data-p="${esc(o.p)}" style="font-size:15px;color:var(--gold)">${esc(o.p)}</button>`).join('')}
+        </div>
+      </div>`;
+    $$('#exam-grid .answer-card').forEach(b => b.addEventListener('click', () => {
+      if (b.classList.contains('good') || b.classList.contains('bad')) return;
+      const ok = b.dataset.p === w.p;
+      if (ok) b.classList.add('good');
+      else {
+        b.classList.add('bad');
+        $$('#exam-grid .answer-card').forEach(x => { if (x.dataset.p === w.p) x.classList.add('good'); });
+      }
+      after(ok);
+    }));
+  }
+
   function renderCompose(w) {
     const chars = w.h.split('');
     const nd = Math.max(3, 8 - chars.length);
@@ -922,7 +996,10 @@ function openExamTest(tier) {
   }
 
   function finish() {
+    if (finished) return;
+    finished = true;
     clearInterval(timer);
+    clearInterval(gTimer);
     const score = wordsList.length ? Math.round(correct / wordsList.length * 100) : 0;
     recordScore(state.level, state.day, 'exam', tier, score);
     const stars = score >= 90 ? '⭐⭐⭐' : score >= 70 ? '⭐⭐' : score >= 50 ? '⭐' : '💪';

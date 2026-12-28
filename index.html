@@ -355,7 +355,7 @@ a{color:var(--sky);text-decoration:none}
 .lang-globe:hover{background:rgba(255,255,255,.16)}
 .ui-lang-menu{max-height:min(60vh,420px);overflow-y:auto}
 .ui-lang-menu button.on{background:rgba(245,197,107,.12);color:var(--gold)}
-#ex-round-badge{background:var(--panel2);border:1px solid var(--stroke);padding:7px 14px;border-radius:999px;font-weight:700;font-size:13px}
+.ex-round-badge,#ex-round-badge{background:var(--panel2);border:1px solid var(--stroke);padding:7px 14px;border-radius:999px;font-weight:700;font-size:13px}
 
 /* ---------- jeu de mémoire ---------- */
 .mem-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;max-width:560px;margin:20px auto 0}
@@ -4410,7 +4410,7 @@ const I18N = {
   'act14.sub': { fr:"Jeu de paires · Tous les mots", en:"Pairs game · All words", es:"Juego de parejas · Todas las palabras", de:"Paarspiel · Alle Wörter", it:"Gioco di coppie · Tutte le parole", pt:"Jogo de pares · Todas as palavras", ru:"Игра парами · Все слова", zh:"配对游戏 · 所有词汇", ja:"ペアゲーム · 全単語", ko:"짝 맞추기 · 모든 단어", ar:"لعبة الأزواج · كل الكلمات", hi:"जोड़ी खेल · सभी शब्द", bn:"জোড়া খেলা · সব শব্দ", tr:"Eşleştirme oyunu · Tüm kelimeler", nl:"Paarspel · Alle woorden", pl:"Gra w pary · Wszystkie słowa", sv:"Parspel · Alla ord", no:"Parspill · Alle ord", da:"Parspil · Alle ord", fi:"Paripeli · Kaikki sanat", el:"Παιχνίδι ζευγαριών · Όλες οι λέξεις", cs:"Pexeso · Všechna slova", ro:"Joc de perechi · Toate cuvintele", uk:"Гра парами · Усі слова" },
   'act14.desc': { fr:"Retournez les cartes et associez chaque caractère à son pinyin ou sa traduction, avec tous les mots déjà étudiés.", en:"Flip the cards and match each character with its pinyin or translation, using all studied words.", es:"Voltea las cartas y une cada carácter con su pinyin o traducción, con todas las palabras estudiadas.", de:"Decke Karten auf und verbinde jedes Zeichen mit Pinyin oder Übersetzung, mit allen gelernten Wörtern.", it:"Gira le carte e abbina ogni carattere al suo pinyin o alla traduzione, con tutte le parole studiate.", pt:"Vire as cartas e associe cada carácter ao pinyin ou tradução, com todas as palavras estudadas.", ru:"Переворачивайте карточки и соединяйте иероглиф с пиньинем или переводом, со всеми изученными словами.", zh:"翻开卡片，将每个汉字与拼音或翻译配对，覆盖所有已学词汇。", ja:"カードをめくって漢字とピンイン・訳を結びつけます。学習済み全単語が対象。", ko:"카드를 뒤집어 한자를 병음 또는 번역과 짝지으세요. 배운 모든 단어 대상.", ar:"اقلب البطاقات وطابق كل حرف مع بينيينه أو ترجمته، بكل الكلمات المدروسة.", hi:"कार्ड पलटें और हर अक्षर को उसके पिनयिन या अनुवाद से मिलाएँ, सभी सीखे शब्दों के साथ।", bn:"কার্ড উল্টে প্রতিটি অক্ষরকে পিনইন বা অনুবাদের সাথে মেলান, শেখা সব শব্দ নিয়ে।", tr:"Kartları çevirin ve her karakteri pinyin veya çevirisiyle eşleştirin; tüm kelimelerle.", nl:"Draai de kaarten om en koppel elk teken aan pinyin of vertaling, met alle geleerde woorden.", pl:"Odwracaj karty i łącz każdy znak z pinyin lub tłumaczeniem, ze wszystkimi poznanymi słowami.", sv:"Vänd korten och para ihop varje tecken med pinyin eller översättning, med alla studerade ord.", no:"Snu kortene og match hvert tegn med pinyin eller oversettelse, med alle innlærte ord.", da:"Vend kortene og match hvert tegn med pinyin eller oversættelse, med alle indlærte ord.", fi:"Käännä kortit ja yhdistä jokainen merkki pinyiniin tai käännökseen, kaikilla opituilla sanoilla.", el:"Γυρίστε τις κάρτες και αντιστοιχίστε κάθε χαρακτήρα με το πινγίν ή τη μετάφρασή του, με όλες τις λέξεις.", cs:"Otáčejte karty a spojte každý znak s pinyinem nebo překladem, se všemi naučenými slovy.", ro:"Întoarceți cărțile și asociați fiecare caracter cu pinyinul sau traducerea, cu toate cuvintele studiate.", uk:"Перевертайте картки та з'єднуйте ієрогліф із піньїнем або перекладом, з усіма вивченими словами." },
   'exam.ready': { fr:"Prêt pour le grand test ?", en:"Ready for the grand test?" },
-  'exam.desc': { fr:"{n} questions mélangées sur tous les mots déjà étudiés : QCM pinyin, QCM traduction, écoute du robot et composition des caractères.", en:"{n} mixed questions on all studied words: pinyin MCQ, translation MCQ, robot listening and character building." },
+  'exam.desc': { fr:"{n} questions mélangées sur tous les mots déjà étudiés : 6 types (pinyin → caractères, caractères → traduction, pinyin → traduction, caractères → pinyin, écoute du robot, composition) avec chronomètre global.", en:"{n} mixed questions on all studied words: 6 types (pinyin→characters, characters→translation, pinyin→translation, characters→pinyin, robot listening, character building) with a global timer." },
   'exam.weak': { fr:"Mots à réviser ({n}) :", en:"Words to review ({n}):" },
   'exam.allOk': { fr:"🎉 Tous les mots sont mémorisés !", en:"🎉 All words are memorized!" },
   'exam.listen': { fr:"Le robot lit un mot : cliquez le bon caractère.", en:"The robot reads a word: click the right character." },
@@ -6402,9 +6402,9 @@ function openPhraseExercise(tier) {
 function openExamTest(tier) {
   const day = dayWords(state.level, state.day);
   const cfg = {
-    t1: { daysBack: 1, rounds: 8 },
-    t2: { daysBack: 6, rounds: 12 },
-    t3: { daysBack: 30, rounds: 15 },
+    t1: { daysBack: 1, rounds: 12, minutes: 3 },
+    t2: { daysBack: 6, rounds: 18, minutes: 4 },
+    t3: { daysBack: 30, rounds: 24, minutes: 5 },
   }[tier];
   let pool;
   if (cfg.daysBack >= 30) {
@@ -6419,8 +6419,8 @@ function openExamTest(tier) {
   pool = shuffle(pool);
   const total = Math.min(cfg.rounds, pool.length);
   const wordsList = shuffle(pool).slice(0, total);
-  const TYPES = ['py2h', 'h2t', 'listen', 'compose'];
-  let qi = 0, correct = 0, missed = [], timer = null;
+  const TYPES = ['py2h', 'h2t', 'listen', 'compose', 'p2t', 'h2p'];
+  let qi = 0, correct = 0, missed = [], timer = null, finished = false, deadline = null, gTimer = null;
 
   openExScreen(t('act13.title'), t('act13.sub'), `
     <div class="tac" id="exam-start" style="padding-top:30px">
@@ -6430,12 +6430,37 @@ function openExamTest(tier) {
       <button class="btn gold" id="exam-go" style="margin-top:22px;font-size:16px;padding:15px 34px">${t('robot.start')}</button>
     </div>`, () => { });
 
+  // Chronomètre global + nettoyage à la fermeture
+  const badge = $('#ex-round-badge');
+  if (badge) badge.insertAdjacentHTML('beforebegin', '<div id="exam-time" class="ex-round-badge" style="color:var(--gold)"></div>');
+  const closeBtn = $('#ex-screen [data-ex-close]');
+  if (closeBtn) closeBtn.addEventListener('click', () => { clearInterval(gTimer); });
+
   $('#exam-go').addEventListener('click', () => {
     try { const c = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); c.resume(); audioCtx = audioCtx || c; } catch (e) { }
+    startClock();
     nextQ();
   });
 
+  function startClock() {
+    deadline = Date.now() + cfg.minutes * 60000;
+    updateClock();
+    gTimer = setInterval(() => {
+      const rem = deadline - Date.now();
+      if (rem <= 0) { clearInterval(gTimer); finish(); return; }
+      updateClock();
+    }, 500);
+  }
+  function updateClock() {
+    const el = $('#exam-time');
+    if (!el) { clearInterval(gTimer); return; }
+    const rem = Math.max(0, deadline - Date.now());
+    const m = Math.floor(rem / 60000), s = Math.floor((rem % 60000) / 1000);
+    el.textContent = '⏱ ' + m + ':' + String(s).padStart(2, '0');
+  }
+
   function nextQ() {
+    if (finished) return;
     if (qi >= wordsList.length) return finish();
     const w = wordsList[qi];
     const type = TYPES[qi % TYPES.length];
@@ -6443,10 +6468,13 @@ function openExamTest(tier) {
     if (type === 'py2h') renderPy2h(w);
     else if (type === 'h2t') renderH2t(w);
     else if (type === 'listen') renderListen(w);
+    else if (type === 'p2t') renderP2t(w);
+    else if (type === 'h2p') renderH2p(w);
     else renderCompose(w);
   }
 
   function after(ok) {
+    if (finished) return;
     if (ok) { correct++; soundOk(); }
     else {
       soundBad();
@@ -6549,6 +6577,52 @@ function openExamTest(tier) {
     }
   }
 
+  function renderP2t(w) {
+    const opts = shuffle([w].concat(shuffle(pool.filter(x => x.h !== w.h && tr(x) !== tr(w))).slice(0, 3)));
+    const body = $('#ex-screen .ex-body');
+    body.innerHTML = `
+      <div class="tac" style="margin-top:10px">
+        <p class="muted">${t('rapid.inst')}</p>
+        <div class="fc-hz hanzi-font" style="font-size:46px;color:var(--gold);margin:20px 0 10px">${esc(w.p)}</div>
+        <div class="answer-grid" id="exam-grid" style="max-width:640px;margin:18px auto 0">
+          ${opts.map(o => `<button class="answer-card" data-h="${esc(o.h)}" style="font-size:15px">${esc(tr(o))}</button>`).join('')}
+        </div>
+      </div>`;
+    $$('#exam-grid .answer-card').forEach(b => b.addEventListener('click', () => {
+      if (b.classList.contains('good') || b.classList.contains('bad')) return;
+      const ok = b.dataset.h === w.h;
+      if (ok) b.classList.add('good');
+      else {
+        b.classList.add('bad');
+        $$('#exam-grid .answer-card').forEach(x => { if (x.dataset.h === w.h) x.classList.add('good'); });
+      }
+      after(ok);
+    }));
+  }
+
+  function renderH2p(w) {
+    const opts = shuffle([w].concat(shuffle(pool.filter(x => x.h !== w.h && x.p !== w.p)).slice(0, 3)));
+    const body = $('#ex-screen .ex-body');
+    body.innerHTML = `
+      <div class="tac" style="margin-top:10px">
+        <p class="muted">${t('qcm.choose')}</p>
+        <div class="fc-hz hanzi-font" style="font-size:46px;margin:20px 0 10px">${esc(w.h)}</div>
+        <div class="answer-grid" id="exam-grid" style="max-width:640px;margin:18px auto 0">
+          ${opts.map(o => `<button class="answer-card" data-p="${esc(o.p)}" style="font-size:15px;color:var(--gold)">${esc(o.p)}</button>`).join('')}
+        </div>
+      </div>`;
+    $$('#exam-grid .answer-card').forEach(b => b.addEventListener('click', () => {
+      if (b.classList.contains('good') || b.classList.contains('bad')) return;
+      const ok = b.dataset.p === w.p;
+      if (ok) b.classList.add('good');
+      else {
+        b.classList.add('bad');
+        $$('#exam-grid .answer-card').forEach(x => { if (x.dataset.p === w.p) x.classList.add('good'); });
+      }
+      after(ok);
+    }));
+  }
+
   function renderCompose(w) {
     const chars = w.h.split('');
     const nd = Math.max(3, 8 - chars.length);
@@ -6607,7 +6681,10 @@ function openExamTest(tier) {
   }
 
   function finish() {
+    if (finished) return;
+    finished = true;
     clearInterval(timer);
+    clearInterval(gTimer);
     const score = wordsList.length ? Math.round(correct / wordsList.length * 100) : 0;
     recordScore(state.level, state.day, 'exam', tier, score);
     const stars = score >= 90 ? '⭐⭐⭐' : score >= 70 ? '⭐⭐' : score >= 50 ? '⭐' : '💪';
