@@ -265,7 +265,7 @@ function viewShell() {
   const n = unreadCount();
   return `
   <header class="topbar">
-    <div class="logo-mark"><span class="seal">旅</span><span style="font-size:17px">HSK Voyage</span></div>
+    <div class="logo-mark">${sealMark()}<span style="font-size:17px">HSK Voyage</span></div>
     <nav class="nav-tabs">
       <button data-nav="home" class="${state.view === 'home' ? 'on' : ''}">🏠 ${t('nav.home')}</button>
       <button data-nav="learn" class="${state.view === 'learn' ? 'on' : ''}">📚 ${t('nav.learn')}</button>
@@ -393,7 +393,7 @@ function viewHome() {
     <div class="stat"><div class="num" style="color:var(--sky)">${st.activities}</div><div class="lbl">${t('home.stActs')}</div></div>
     <div class="stat"><div class="num" style="color:var(--violet)">${st.avg}%</div><div class="lbl">${t('home.stAvg')}</div></div>
   </div>
-  <h2 class="t2" style="margin-top:30px">${t('home.quickTitle')}</h2>
+  <h2 class="t2 sec" style="margin-top:34px">${t('home.quickTitle')}</h2>
   <div class="quick-grid">
     <div class="quick" data-nav2="learn"><div class="ic">📚</div><div class="tt">${t('quick.tt1')}</div><div class="ds">${t('quick.ds1')}</div></div>
     <div class="quick" data-nav2="learn"><div class="ic">🔗</div><div class="tt">${t('quick.tt2')}</div><div class="ds">${t('quick.ds2')}</div></div>
@@ -456,7 +456,7 @@ function viewLevels() {
         const doneDays = Object.keys(lvl.days || {}).filter(d => dayStats(lv.id, +d).done >= 1).length;
         const pct = TOTAL_DAYS ? Math.round(doneDays / TOTAL_DAYS * 100) : 0;
         return `
-        <div class="level-card" data-level="${lv.id}">
+        <div class="level-card" data-level="${lv.id}" style="--lv:${lv.color}">
           <span class="lv-hanzi hanzi-font">${['一', '二', '三', '四', '五'][lv.id - 1]}</span>
           <span class="lv-tag" style="background:${lv.color}22;color:${lv.color};border:1px solid ${lv.color}55">${t('lv' + lv.id + '.tag')}</span>
           <div class="lv-name">${lv.name}</div>
@@ -515,7 +515,7 @@ function viewDay() {
     <h1 class="t1" style="margin-top:14px">${lv.name} · ${t('learn.jour')} ${state.day} <span style="font-size:16px;color:var(--gold)">${st.done}/${st.total} ${t('learn.activities')}</span></h1>
     <p class="muted" style="margin-top:6px">${t('learn.memorize')}</p>
 
-    <h2 class="t2" style="margin-top:26px">📖 ${t('learn.wordsOfDayN', { n: words.length })}</h2>
+    <h2 class="t2 sec" style="margin-top:28px">📖 ${t('learn.wordsOfDayN', { n: words.length })}</h2>
     <div class="word-table">
       <div class="word-row" style="background:rgba(255,255,255,.04)">
         <div class="idx">#</div><div style="font-weight:800">${t('learn.colChar')}</div><div style="font-weight:800">${t('learn.colPinyin')}</div><div style="font-weight:800">${t('learn.colTrad')}</div><div></div>
@@ -530,7 +530,7 @@ function viewDay() {
         </div>`).join('')}
     </div>
 
-    <h2 class="t2" style="margin-top:30px">🎯 ${t('learn.activitiesTitle')}</h2>
+    <h2 class="t2 sec" style="margin-top:32px">🎯 ${t('learn.activitiesTitle')}</h2>
     <div class="act-grid">
       ${ACTIVITIES.map((a, idx) => actCard(idx + 1, a[1], t(a[2] + '.title'), t(a[2] + '.sub'), t(a[2] + '.desc'), d[a[0]], a[3], a[0], a[4])).join('')}
     </div>
@@ -567,7 +567,7 @@ function actCard(n, icon, title, subtitle, desc, data, keys, activity, mode) {
   return `
   <div class="act-card">
     <div class="at"><div class="aic" style="background:linear-gradient(135deg,rgba(230,57,70,.25),rgba(245,197,107,.18))">${icon}</div>
-      <div><div class="an">${title}</div><div class="small gold">${subtitle}</div></div></div>
+      <div><div class="an"><span class="act-num">${n}</span>${title}</div><div class="small gold">${subtitle}</div></div></div>
     <div class="ad">${desc}</div>
     <div class="tier-row">${tiers}</div>
   </div>`;
@@ -639,7 +639,7 @@ function viewProgress() {
         </div>
       </div>`;
     }).join('')}
-    <h2 class="t2" style="margin-top:30px">${t('prog.badges')}</h2>
+    <h2 class="t2 sec" style="margin-top:32px">${t('prog.badges')}</h2>
     <div class="badge-grid">
       ${BADGES.map(b => {
         const has = (p.badges || []).includes(b.id);
