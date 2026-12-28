@@ -712,3 +712,251 @@ function openPhraseExercise(tier) {
     });
   });
 }
+
+/* ================= GRAND TEST DE NIVEAU (tous les mots déjà étudiés) ================= */
+function openExamTest(tier) {
+  const day = dayWords(state.level, state.day);
+  const cfg = {
+    t1: { daysBack: 1, rounds: 8 },
+    t2: { daysBack: 6, rounds: 12 },
+    t3: { daysBack: 30, rounds: 15 },
+  }[tier];
+  let pool;
+  if (cfg.daysBack >= 30) {
+    pool = prevDaysWords(state.level, state.day).concat(day);
+  } else {
+    const words = WORDS[state.level] || [];
+    const days = chunkWords(words, TOTAL_DAYS);
+    const from = Math.max(0, state.day - 1 - cfg.daysBack);
+    pool = [];
+    for (let d = from; d <= state.day - 1; d++) pool = pool.concat(days[d] || []);
+  }
+  pool = shuffle(pool);
+  const total = Math.min(cfg.rounds, pool.length);
+  const wordsList = shuffle(pool).slice(0, total);
+  const TYPES = ['py2h', 'h2t', 'listen', 'compose'];
+  let qi = 0, correct = 0, missed = [], timer = null;
+
+  openExScreen(t('act13.title'), t('act13.sub'), `
+    <div class="tac" id="exam-start" style="padding-top:30px">
+      <div style="font-size:72px">📋</div>
+      <h2 class="t2" style="margin-top:16px">${t('exam.ready')}</h2>
+      <p class="muted" style="margin-top:8px;max-width:480px;margin-left:auto;margin-right:auto;line-height:1.6">${t('exam.desc', { n: total })}</p>
+      <button class="btn gold" id="exam-go" style="margin-top:22px;font-size:16px;padding:15px 34px">${t('robot.start')}</button>
+    </div>`, () => { });
+
+  $('#exam-go').addEventListener('click', () => {
+    try { const c = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); c.resume(); audioCtx = audioCtx || c; } catch (e) { }
+    nextQ();
+  });
+
+  function nextQ() {
+    if (qi >= wordsList.length) return finish();
+    const w = wordsList[qi];
+    const type = TYPES[qi % TYPES.length];
+    setRoundBadge(t('ex.mot') + ' ' + (qi + 1) + '/' + wordsList.length + ' · ' + type.toUpperCase());
+    if (type === 'py2h') renderPy2h(w);
+    else if (type === 'h2t') renderH2t(w);
+    else if (type === 'listen') renderListen(w);
+    else renderCompose(w);
+  }
+
+  function after(ok) {
+    if (ok) { correct++; soundOk(); }
+    else {
+      soundBad();
+      const cur = wordsList[qi];
+      if (cur && !missed.some(m => m.h === cur.h)) missed.push({ h: cur.h, p: cur.p, t: tr(cur) });
+    }
+    qi++;
+    setTimeout(nextQ, ok ? 700 : 1600);
+  }
+
+  function renderPy2h(w) {
+    const opts = shuffle([w].concat(shuffle(pool.filter(x => x.h !== w.h && x.p !== w.p)).slice(0, 3)));
+    const body = $('#ex-screen .ex-body');
+    body.innerHTML = `
+      <div class="tac" style="margin-top:10px">
+        <p class="muted">${t('qcm.choose')}</p>
+        <div class="fc-hz hanzi-font" style="font-size:46px;color:var(--gold);margin:20px 0 10px">${esc(w.p)}</div>
+        <div class="answer-grid" id="exam-grid" style="max-width:640px;margin:18px auto 0">
+          ${opts.map(o => `<button class="answer-card hanzi-font" data-h="${esc(o.h)}">${esc(o.h)}</button>`).join('')}
+        </div>
+      </div>`;
+    $$('#exam-grid .answer-card').forEach(b => b.addEventListener('click', () => {
+      if (b.classList.contains('good') || b.classList.contains('bad')) return;
+      const ok = b.dataset.h === w.h;
+      if (ok) b.classList.add('good');
+      else {
+        b.classList.add('bad');
+        $$('#exam-grid .answer-card').forEach(x => { if (x.dataset.h === w.h) x.classList.add('good'); });
+      }
+      after(ok);
+    }));
+  }
+
+  function renderH2t(w) {
+    const opts = shuffle([w].concat(shuffle(pool.filter(x => x.h !== w.h && tr(x) !== tr(w))).slice(0, 3)));
+    const body = $('#ex-screen .ex-body');
+    body.innerHTML = `
+      <div class="tac" style="margin-top:10px">
+        <p class="muted">${t('rapid.inst')}</p>
+        <div class="fc-hz hanzi-font" style="font-size:46px;margin:20px 0 10px">${esc(w.h)}</div>
+        <div class="answer-grid" id="exam-grid" style="max-width:640px;margin:18px auto 0">
+          ${opts.map(o => `<button class="answer-card" data-h="${esc(o.h)}" style="font-size:15px">${esc(tr(o))}</button>`).join('')}
+        </div>
+      </div>`;
+    $$('#exam-grid .answer-card').forEach(b => b.addEventListener('click', () => {
+      if (b.classList.contains('good') || b.classList.contains('bad')) return;
+      const ok = b.dataset.h === w.h;
+      if (ok) b.classList.add('good');
+      else {
+        b.classList.add('bad');
+        $$('#exam-grid .answer-card').forEach(x => { if (x.dataset.h === w.h) x.classList.add('good'); });
+      }
+      after(ok);
+    }));
+  }
+
+  function renderListen(w) {
+    const opts = shuffle([w].concat(shuffle(pool.filter(x => x.h !== w.h)).slice(0, 3)));
+    const body = $('#ex-screen .ex-body');
+    body.innerHTML = `
+      <div class="tac">
+        <div class="robot" id="robot-anim">🤖</div>
+        <p class="muted" style="margin-top:8px" id="robot-say">${t('robot.speaking')}</p>
+        <div class="countdown"><i id="cd-bar" style="width:100%"></i></div>
+        <div class="small muted" id="cd-txt">5 s</div>
+        <div class="answer-grid" id="exam-grid">
+          ${opts.map(o => `<button class="answer-card hanzi-font" data-h="${esc(o.h)}">${esc(o.h)}</button>`).join('')}
+        </div>
+        <button class="btn ghost sm" style="margin-top:18px" id="robot-replay">${t('robot.relisten')}</button>
+      </div>`;
+    const anim = $('#robot-anim');
+    anim.classList.add('talking');
+    speak(w.h, 0.95);
+    const t0 = Date.now();
+    let remain = 5;
+    let done = false;
+    const bar = $('#cd-bar'), txt = $('#cd-txt');
+    clearInterval(timer);
+    timer = setInterval(() => {
+      remain = 5 - (Date.now() - t0) / 1000;
+      if (remain <= 0) { clearInterval(timer); if (!done) { done = true; answerL(null); } return; }
+      bar.style.width = (remain / 5 * 100) + '%';
+      txt.textContent = remain.toFixed(1) + ' s';
+    }, 100);
+    $('#robot-replay').addEventListener('click', () => speak(w.h, 0.95));
+    $$('#exam-grid .answer-card').forEach(b => b.addEventListener('click', () => {
+      if (done) return;
+      done = true;
+      clearInterval(timer);
+      answerL(b.dataset.h === w.h ? b : null);
+    }));
+    function answerL(goodBtn) {
+      anim.classList.remove('talking');
+      if (goodBtn) { goodBtn.classList.add('good'); after(true); }
+      else {
+        $$('#exam-grid .answer-card').forEach(b => { if (b.dataset.h === w.h) b.classList.add('good'); });
+        $('#robot-say').innerHTML = t('robot.was', { h: esc(w.h), p: esc(w.p), t: esc(tr(w)) });
+        after(false);
+      }
+    }
+  }
+
+  function renderCompose(w) {
+    const chars = w.h.split('');
+    const nd = Math.max(3, 8 - chars.length);
+    const decoyChars = [];
+    shuffle(pool.filter(x => x.h !== w.h)).some(x => {
+      x.h.split('').forEach(c => { if (!chars.includes(c) && !decoyChars.includes(c) && decoyChars.length < nd) decoyChars.push(c); });
+      return decoyChars.length >= nd;
+    });
+    const tiles = shuffle(chars.concat(decoyChars));
+    const body = $('#ex-screen .ex-body');
+    body.innerHTML = `
+      <div class="tac">
+        <p class="muted">${t('write.inst')}</p>
+        <div class="builder-target" style="margin-top:16px">
+          <div class="btr" style="font-size:24px;color:var(--txt);font-weight:700">${esc(tr(w))}</div>
+          <div class="builder-slots" id="builder-slots">${chars.map((c, i) => `<div class="builder-slot" data-slot="${i}"></div>`).join('')}</div>
+        </div>
+        <div class="tile-pool" id="tile-pool">${tiles.map(c => `<button class="tile hanzi-font" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+        <div class="flex" style="justify-content:center;margin-top:16px;gap:12px">
+          <button class="btn ghost" id="btn-undo2">${t('ex.erase')}</button>
+          <button class="btn" id="btn-check" disabled>${t('ex.verify')}</button>
+        </div>
+      </div>`;
+    const slots = $$('#builder-slots .builder-slot');
+    let filled = [];
+    function sync() {
+      slots.forEach((s, i) => { s.textContent = filled[i] || ''; s.classList.toggle('filled', !!filled[i]); });
+      $('#btn-check').disabled = filled.length !== chars.length;
+    }
+    $$('#tile-pool .tile').forEach(t => t.addEventListener('click', () => {
+      if (filled.length >= chars.length || t.classList.contains('used')) return;
+      t.classList.add('used'); filled.push(t.dataset.c); soundClick(); sync();
+    }));
+    slots.forEach(s => s.addEventListener('click', () => {
+      if (!s.classList.contains('filled')) return;
+      const i = +s.dataset.slot; const c = filled[i]; filled.splice(i, 1);
+      const t = $$('#tile-pool .tile').find(x => x.dataset.c === c && x.classList.contains('used'));
+      if (t) t.classList.remove('used');
+      sync();
+    }));
+    $('#btn-undo2').addEventListener('click', () => {
+      filled.length = 0; $$('#tile-pool .tile').forEach(x => x.classList.remove('used')); sync();
+    });
+    $('#btn-check').addEventListener('click', () => {
+      const ok = filled.join('') === w.h;
+      const body2 = $('#ex-screen .ex-body');
+      body2.innerHTML = `
+        <div class="score-screen">
+          <div style="font-size:52px">${ok ? '✅' : '❌'}</div>
+          <p style="margin-top:12px;font-weight:700;font-size:17px">${ok ? t('ex.goodWord') : t('ex.rightWas')}</p>
+          <p class="hanzi-font" style="font-size:34px;margin-top:8px">${esc(w.h)}</p>
+          <p class="muted" style="margin-top:6px">${esc(w.p)} — ${esc(tr(w))}</p>
+        </div>`;
+      after(ok);
+    });
+  }
+
+  function finish() {
+    clearInterval(timer);
+    const score = wordsList.length ? Math.round(correct / wordsList.length * 100) : 0;
+    recordScore(state.level, state.day, 'exam', tier, score);
+    const stars = score >= 90 ? '⭐⭐⭐' : score >= 70 ? '⭐⭐' : score >= 50 ? '⭐' : '💪';
+    const msg = score >= 90 ? t('ex.great') : score >= 70 ? t('ex.good') : score >= 50 ? t('ex.ok') : t('ex.retry');
+    const body = $('#ex-screen .ex-body');
+    body.innerHTML = `
+      <div class="score-screen">
+        <div class="score-big ${score >= 80 ? 'jade' : 'gold'}">${score}%</div>
+        <div class="stars">${stars}</div>
+        <p style="font-size:17px;font-weight:700">${msg}</p>
+        ${missed.length === 0
+          ? `<p class="muted" style="margin-top:10px">${t('exam.allOk')}</p>`
+          : `
+          <div class="card pad" style="max-width:560px;margin:20px auto 0;text-align:left">
+            <div class="t2" style="font-size:15px;color:var(--gold)">${t('exam.weak', { n: missed.length })}</div>
+            <div class="word-table" style="margin-top:12px">
+              ${missed.map(m => `
+                <div class="word-row">
+                  <div class="hz hanzi-font">${esc(m.h)}</div>
+                  <div class="py">${esc(m.p)}</div>
+                  <div class="tr">${esc(m.t)}</div>
+                  <button class="spk" data-rev-speak="${esc(m.h)}">🔊</button>
+                </div>`).join('')}
+            </div>
+          </div>`}
+        <div class="flex" style="justify-content:center;margin-top:26px;gap:12px">
+          <button class="btn gold" data-replay>${t('ex.replay')}</button>
+          <button class="btn" data-ex-close>${t('ex.finish')}</button>
+        </div>
+      </div>`;
+    body.querySelectorAll('[data-rev-speak]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); speak(b.dataset.revSpeak); }));
+    body.querySelector('[data-replay]').addEventListener('click', () => openExamTest(tier));
+    body.querySelector('[data-ex-close]').addEventListener('click', closeExScreen);
+    if (score >= 80) confetti(70);
+    else if (score >= 50) confetti(30);
+  }
+}

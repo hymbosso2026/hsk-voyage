@@ -348,6 +348,16 @@ a{color:var(--sky);text-decoration:none}
 .ui-lang-menu button.on{background:rgba(245,197,107,.12);color:var(--gold)}
 #ex-round-badge{background:var(--panel2);border:1px solid var(--stroke);padding:7px 14px;border-radius:999px;font-weight:700;font-size:13px}
 
+/* ---------- jeu de mémoire ---------- */
+.mem-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;max-width:560px;margin:20px auto 0}
+.mem-card{position:relative;height:76px;border-radius:14px;cursor:pointer;perspective:600px}
+.mem-inner{position:absolute;inset:0;transition:transform .35s;transform-style:preserve-3d}
+.mem-card.flipped .mem-inner,.mem-card.matched .mem-inner{transform:rotateY(180deg)}
+.mem-face{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;border-radius:14px;backface-visibility:hidden;border:1px solid var(--stroke);font-weight:700;padding:4px;text-align:center;line-height:1.25}
+.mem-back{background:linear-gradient(135deg,rgba(230,57,70,.4),rgba(27,36,88,.95));font-size:20px;color:rgba(255,255,255,.85)}
+.mem-front{background:rgba(255,255,255,.08);transform:rotateY(180deg);font-size:15px}
+.mem-card.matched .mem-front{background:rgba(62,207,142,.16);border-color:rgba(62,207,142,.5);color:#c9ffe6}
+
 /* navigation mobile */
 .mobile-nav{display:none}
 @media (max-width:900px){

@@ -194,7 +194,7 @@ function dayStats(level, day) {
   const p = getProgress();
   const lv = p.levels[level] || {};
   const d = lv.days ? (lv.days[day] || {}) : {};
-  const acts = ['ex1', 'ex2', 'ex3', 'ex4', 'ex5', 'qcm', 'rapid', 'write', 'phrase', 'review', 'robot', 'cards'];
+  const acts = ['ex1', 'ex2', 'ex3', 'ex4', 'ex5', 'qcm', 'rapid', 'write', 'phrase', 'review', 'exam', 'memory', 'robot', 'cards'];
   let done = 0;
   acts.forEach(a => { if (d[a] && typeof d[a] === 'object' && Object.keys(d[a]).length) done++; });
   return { data: d, done, total: acts.length, pct: Math.round(done / acts.length * 100) };
@@ -259,6 +259,7 @@ const BADGES = [
   { id: 'master5', icon: '👑' },
   { id: 'ear', icon: '👂' },
   { id: 'memory', icon: '🧠' },
+  { id: 'gtest', icon: '🧪' },
 ];
 function badgeName(id) { return t('bd.' + id); }
 function checkBadges() {
@@ -294,6 +295,11 @@ function checkBadges() {
   if (rob.flat().some(s => s >= 100) && !have.has('ear')) gained.push('ear');
   const crd = Object.values(p.levels).map(l => Object.values(l.days || {}).map(d => (d.cards && d.cards.best) || 0));
   if (crd.flat().some(s => s >= 100) && !have.has('memory')) gained.push('memory');
+  const gts = Object.values(p.levels).map(l => Object.values(l.days || {}).map(d => {
+    if (!d.exam) return 0;
+    return Math.max(d.exam.t1 || 0, d.exam.t2 || 0, d.exam.t3 || 0);
+  }));
+  if (gts.flat().some(s => s >= 80) && !have.has('gtest')) gained.push('gtest');
   if (gained.length) {
     p.badges = p.badges.concat(gained);
     saveProgress(p);

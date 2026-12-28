@@ -536,11 +536,13 @@ const ACTIVITIES = [
   ['write', '🖊️', 'act10', ['go'], ''],
   ['phrase', '📜', 'act11', ['t1', 't2', 't3', 't4'], ''],
   ['review', '🔁', 'act12', ['t1', 't2', 't3'], ''],
+  ['exam', '📋', 'act13', ['t1', 't2', 't3'], ''],
+  ['memory', '🧠', 'act14', ['t1', 't2', 't3'], ''],
   ['robot', '🤖', 'act6', ['best'], ''],
   ['cards', '🃏', 'act7', ['best'], ''],
 ];
 function actCard(n, icon, title, subtitle, desc, data, keys, activity, mode) {
-  const SEQ = ['ex1', 'ex2', 'phrase', 'review'];
+  const SEQ = ['ex1', 'ex2', 'phrase', 'review', 'exam', 'memory'];
   const seq = SEQ.includes(activity);
   const tiers = keys.map(k => {
     const idx = keys.indexOf(k);
@@ -591,6 +593,8 @@ function bindLearn() {
     else if (activity === 'write') openWriteExercise();
     else if (activity === 'phrase') openPhraseExercise(key);
     else if (activity === 'review') openReviewGame(key);
+    else if (activity === 'exam') openExamTest(key);
+    else if (activity === 'memory') openMemoryGame(key);
     else if (activity === 'robot') openRobotGame();
     else if (activity === 'cards') openCardsGame();
   }));

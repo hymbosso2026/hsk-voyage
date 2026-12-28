@@ -357,6 +357,16 @@ a{color:var(--sky);text-decoration:none}
 .ui-lang-menu button.on{background:rgba(245,197,107,.12);color:var(--gold)}
 #ex-round-badge{background:var(--panel2);border:1px solid var(--stroke);padding:7px 14px;border-radius:999px;font-weight:700;font-size:13px}
 
+/* ---------- jeu de mémoire ---------- */
+.mem-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;max-width:560px;margin:20px auto 0}
+.mem-card{position:relative;height:76px;border-radius:14px;cursor:pointer;perspective:600px}
+.mem-inner{position:absolute;inset:0;transition:transform .35s;transform-style:preserve-3d}
+.mem-card.flipped .mem-inner,.mem-card.matched .mem-inner{transform:rotateY(180deg)}
+.mem-face{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;border-radius:14px;backface-visibility:hidden;border:1px solid var(--stroke);font-weight:700;padding:4px;text-align:center;line-height:1.25}
+.mem-back{background:linear-gradient(135deg,rgba(230,57,70,.4),rgba(27,36,88,.95));font-size:20px;color:rgba(255,255,255,.85)}
+.mem-front{background:rgba(255,255,255,.08);transform:rotateY(180deg);font-size:15px}
+.mem-card.matched .mem-front{background:rgba(62,207,142,.16);border-color:rgba(62,207,142,.5);color:#c9ffe6}
+
 /* navigation mobile */
 .mobile-nav{display:none}
 @media (max-width:900px){
@@ -4393,6 +4403,22 @@ const I18N = {
   'act12.title': { fr:"🔁 Révision · Robot 5 s", en:"🔁 Review · Robot 5 s", es:"🔁 Repaso · Robot 5 s", de:"🔁 Wiederholung · Roboter 5 s", it:"🔁 Ripasso · Robot 5 s", pt:"🔁 Revisão · Robô 5 s", ru:"🔁 Повторение · Робот 5 с", zh:"🔁 复习 · 机器人 5 秒", ja:"🔁 復習 · ロボット 5秒", ko:"🔁 복습 · 로봇 5초", ar:"🔁 مراجعة · روبوت 5 ث", hi:"🔁 पुनरावृत्ति · रोबोट 5 से", bn:"🔁 পুনরাবৃত্তি · রোবট ৫ সেকেন্ড", tr:"🔁 Tekrar · Robot 5 sn", nl:"🔁 Herhaling · Robot 5 s", pl:"🔁 Powtórka · Robot 5 s", sv:"🔁 Repetition · Robot 5 s", no:"🔁 Repetisjon · Robot 5 s", da:"🔁 Repetition · Robot 5 s", fi:"🔁 Kertaus · Robotti 5 s", el:"🔁 Επανάληψη · Ρομπότ 5 δ", cs:"🔁 Opakování · Robot 5 s", ro:"🔁 Recapitulare · Robot 5 s", uk:"🔁 Повторення · Робот 5 с" },
   'act12.sub': { fr:"Tous les mots déjà étudiés", en:"All previously studied words", es:"Todas las palabras estudiadas", de:"Alle gelernten Wörter", it:"Tutte le parole studiate", pt:"Todas as palavras estudadas", ru:"Все изученные слова", zh:"所有已学词汇", ja:"学習済みの全単語", ko:"배운 모든 단어", ar:"كل الكلمات المدروسة", hi:"सभी सीखे शब्द", bn:"সব শেখা শব্দ", tr:"Öğrenilen tüm kelimeler", nl:"Alle geleerde woorden", pl:"Wszystkie poznane słowa", sv:"Alla studerade ord", no:"Alle innlærte ord", da:"Alle indlærte ord", fi:"Kaikki opitut sanat", el:"Όλες οι λέξεις που μελετήθηκαν", cs:"Všechna naučená slova", ro:"Toate cuvintele studiate", uk:"Усі вивчені слова" },
   'act12.desc': { fr:"Le robot lit un mot parmi tous les mots déjà étudiés. Cliquez-le en 5 secondes.", en:"The robot reads a word among all studied words. Click it within 5 seconds.", es:"El robot lee una palabra entre todas las estudiadas. Haz clic en 5 segundos.", de:"Der Roboter liest ein Wort aus allen gelernten Wörtern. Klicke es in 5 Sekunden.", it:"Il robot legge una parola tra tutte quelle studiate. Cliccala entro 5 secondi.", pt:"O robô lê uma palavra entre todas as estudadas. Clique em 5 segundos.", ru:"Робот читает слово из всех изученных. Выберите его за 5 секунд.", zh:"机器人读出所有已学词汇中的一个，在5秒内点击它。", ja:"ロボットが学習済み全単語から読み上げます。5秒以内にクリック。", ko:"로봇이 배운 모든 단어 중 하나를 읽습니다. 5초 안에 클릭하세요.", ar:"يقرأ الروبوت كلمة من بين كل الكلمات المدروسة. انقر عليها خلال 5 ثوانٍ.", hi:"रोबोट सभी सीखे शब्दों में से एक पढ़ता है। 5 सेकंड में उस पर क्लिक करें।", bn:"রোবট শেখা সব শব্দের মধ্যে একটি পড়ে। ৫ সেকেন্ডে সেটিতে ক্লিক করুন।", tr:"Robot öğrenilen tüm kelimelerden birini okur. 5 saniyede tıklayın.", nl:"De robot leest een woord uit alle geleerde woorden. Klik erop binnen 5 seconden.", pl:"Robot czyta słowo spośród wszystkich poznanych. Kliknij je w 5 sekund.", sv:"Roboten läser ett ord bland alla studerade. Klicka på det inom 5 sekunder.", no:"Roboten leser et ord blant alle innlærte. Klikk på det innen 5 sekunder.", da:"Robotten læser et ord blandt alle indlærte. Klik på det inden for 5 sekunder.", fi:"Robotti lukee sanan kaikista opituista sanoista. Napsauta sitä 5 sekunnissa.", el:"Το ρομπότ διαβάζει μια λέξη από όλες τις μελετημένες. Κάντε κλικ σε 5 δευτερόλεπτα.", cs:"Robot přečte slovo ze všech naučených. Do 5 sekund na něj klikněte.", ro:"Robotul citește un cuvânt dintre toate cele studiate. Faceți clic în 5 secunde.", uk:"Робот читає слово з усіх вивчених. Клацніть його за 5 секунд." },
+  'act13.title': { fr:"📋 Grand Test · Niveau", en:"📋 Grand Test · Level", es:"📋 Gran Examen · Nivel", de:"📋 Großer Test · Stufe", it:"📋 Grande Test · Livello", pt:"📋 Grande Teste · Nível", ru:"📋 Большой тест · Уровень", zh:"📋 大测试 · 等级", ja:"📋 大テスト · レベル", ko:"📋 종합 테스트 · 레벨", ar:"📋 الاختبار الكبير · المستوى", hi:"📋 बड़ा टेस्ट · स्तर", bn:"📋 বড় পরীক্ষা · স্তর", tr:"📋 Büyük Test · Seviye", nl:"📋 Grote Test · Niveau", pl:"📋 Duży Test · Poziom", sv:"📋 Stort Test · Nivå", no:"📋 Stor Test · Nivå", da:"📋 Stor Test · Niveau", fi:"📋 Suuri Testi · Taso", el:"📋 Μεγάλο Τεστ · Επίπεδο", cs:"📋 Velký test · Úroveň", ro:"📋 Test Mare · Nivel", uk:"📋 Великий тест · Рівень" },
+  'act13.sub': { fr:"Tous les mots déjà étudiés", en:"All previously studied words", es:"Todas las palabras estudiadas", de:"Alle gelernten Wörter", it:"Tutte le parole studiate", pt:"Todas as palavras estudadas", ru:"Все изученные слова", zh:"所有已学词汇", ja:"学習済みの全単語", ko:"배운 모든 단어", ar:"كل الكلمات المدروسة", hi:"सभी सीखे शब्द", bn:"সব শেখা শব্দ", tr:"Öğrenilen tüm kelimeler", nl:"Alle geleerde woorden", pl:"Wszystkie poznane słowa", sv:"Alla studerade ord", no:"Alle innlærte ord", da:"Alle indlærte ord", fi:"Kaikki opitut sanat", el:"Όλες οι λέξεις που μελετήθηκαν", cs:"Všechna naučená slova", ro:"Toate cuvintele studiate", uk:"Усі вивчені слова" },
+  'act13.desc': { fr:"Un test intelligent qui mélange QCM, écoute du robot et composition des caractères pour vérifier que tout est mémorisé.", en:"A smart test mixing MCQ, robot listening and character building to verify everything is memorized.", es:"Un examen inteligente que mezcla test, escucha del robot y composición de caracteres para comprobar que todo está memorizado.", de:"Ein intelligenter Test mit Quiz, Roboter-Zuhören und Zeichen-Zusammensetzen, um zu prüfen, ob alles sitzt.", it:"Un test intelligente che unisce quiz, ascolto del robot e composizione dei caratteri per verificare la memorizzazione.", pt:"Um teste inteligente que mistura quiz, escuta do robô e composição de caracteres para verificar a memorização.", ru:"Умный тест: вопросы, аудирование с роботом и составление иероглифов — проверка, что всё запомнено.", zh:"智能测试：选择题、机器人听力与汉字组合，检验所有词汇是否牢记。", ja:"クイズ・ロボットのリスニング・漢字の組み立てを混ぜたスマートテストで記憶を確認。", ko:"퀴즈, 로봇 듣기, 한자 조합을 섞은 스마트 테스트로 암기를 확인합니다.", ar:"اختبار ذكي يمزج بين الاختيار والاستماع للروبوت وتركيب الأحرف للتحقق من الحفظ.", hi:"स्मार्ट टेस्ट: क्विज़, रोबोट सुनना और अक्षर बनाना — सब याद है या नहीं इसकी जाँच।", bn:"কুইজ, রোবট শোনা ও অক্ষর গঠন মিশিয়ে স্মার্ট পরীক্ষা — সব মনে আছে কি না যাচাই।", tr:"Bilgi yarışması, robot dinleme ve karakter oluşturmayı birleştiren akıllı test ile ezber kontrolü.", nl:"Een slimme test die quiz, robot-luisteren en tekenbouw combineert om te checken of alles is gememoriseerd.", pl:"Inteligentny test łączący quiz, słuchanie robota i układanie znaków, by sprawdzić zapamiętanie.", sv:"Ett smart test som blandar quiz, robotlyssning och teckenbygge för att kontrollera memoreringen.", no:"En smart test som blander quiz, robotlytting og tegnbygging for å sjekke at alt er memorert.", da:"En smart test, der blander quiz, robotlytning og tegnbygning for at tjekke hukommelsen.", fi:"Älykäs testi, jossa yhdistyvät monivalinta, robotin kuuntelu ja merkkien kokoaminen muistin tarkistamiseksi.", el:"Ένα έξυπνο τεστ που συνδυάζει κουίζ, ακρόαση ρομπότ και σύνθεση χαρακτήρων για έλεγχο απομνημόνευσης.", cs:"Chytrý test kombinující kvíz, poslech robota a skládání znaků, který ověří zapamatování.", ro:"Un test inteligent care îmbină quiz, ascultarea robotului și compunerea caracterelor pentru verificarea memorării.", uk:"Розумний тест: питання, аудіювання з роботом і складання ієрогліфів для перевірки запам'ятовування." },
+  'act14.title': { fr:"🧠 Mémoire · Concentration", en:"🧠 Memory · Concentration", es:"🧠 Memoria · Concentración", de:"🧠 Gedächtnis · Konzentration", it:"🧠 Memoria · Concentrazione", pt:"🧠 Memória · Concentração", ru:"🧠 Память · Концентрация", zh:"🧠 记忆 · 专注配对", ja:"🧠 記憶 · 集中", ko:"🧠 기억 · 집중", ar:"🧠 ذاكرة · تركيز", hi:"🧠 स्मृति · एकाग्रता", bn:"🧠 স্মৃতি · মনোযোগ", tr:"🧠 Hafıza · Konsantrasyon", nl:"🧠 Geheugen · Concentratie", pl:"🧠 Pamięć · Koncentracja", sv:"🧠 Minne · Koncentration", no:"🧠 Hukommelse · Konsentrasjon", da:"🧠 Hukommelse · Koncentration", fi:"🧠 Muisti · Keskittyminen", el:"🧠 Μνήμη · Συγκέντρωση", cs:"🧠 Paměť · Soustředění", ro:"🧠 Memorie · Concentrare", uk:"🧠 Пам'ять · Концентрація" },
+  'act14.sub': { fr:"Jeu de paires · Tous les mots", en:"Pairs game · All words", es:"Juego de parejas · Todas las palabras", de:"Paarspiel · Alle Wörter", it:"Gioco di coppie · Tutte le parole", pt:"Jogo de pares · Todas as palavras", ru:"Игра парами · Все слова", zh:"配对游戏 · 所有词汇", ja:"ペアゲーム · 全単語", ko:"짝 맞추기 · 모든 단어", ar:"لعبة الأزواج · كل الكلمات", hi:"जोड़ी खेल · सभी शब्द", bn:"জোড়া খেলা · সব শব্দ", tr:"Eşleştirme oyunu · Tüm kelimeler", nl:"Paarspel · Alle woorden", pl:"Gra w pary · Wszystkie słowa", sv:"Parspel · Alla ord", no:"Parspill · Alle ord", da:"Parspil · Alle ord", fi:"Paripeli · Kaikki sanat", el:"Παιχνίδι ζευγαριών · Όλες οι λέξεις", cs:"Pexeso · Všechna slova", ro:"Joc de perechi · Toate cuvintele", uk:"Гра парами · Усі слова" },
+  'act14.desc': { fr:"Retournez les cartes et associez chaque caractère à son pinyin ou sa traduction, avec tous les mots déjà étudiés.", en:"Flip the cards and match each character with its pinyin or translation, using all studied words.", es:"Voltea las cartas y une cada carácter con su pinyin o traducción, con todas las palabras estudiadas.", de:"Decke Karten auf und verbinde jedes Zeichen mit Pinyin oder Übersetzung, mit allen gelernten Wörtern.", it:"Gira le carte e abbina ogni carattere al suo pinyin o alla traduzione, con tutte le parole studiate.", pt:"Vire as cartas e associe cada carácter ao pinyin ou tradução, com todas as palavras estudadas.", ru:"Переворачивайте карточки и соединяйте иероглиф с пиньинем или переводом, со всеми изученными словами.", zh:"翻开卡片，将每个汉字与拼音或翻译配对，覆盖所有已学词汇。", ja:"カードをめくって漢字とピンイン・訳を結びつけます。学習済み全単語が対象。", ko:"카드를 뒤집어 한자를 병음 또는 번역과 짝지으세요. 배운 모든 단어 대상.", ar:"اقلب البطاقات وطابق كل حرف مع بينيينه أو ترجمته، بكل الكلمات المدروسة.", hi:"कार्ड पलटें और हर अक्षर को उसके पिनयिन या अनुवाद से मिलाएँ, सभी सीखे शब्दों के साथ।", bn:"কার্ড উল্টে প্রতিটি অক্ষরকে পিনইন বা অনুবাদের সাথে মেলান, শেখা সব শব্দ নিয়ে।", tr:"Kartları çevirin ve her karakteri pinyin veya çevirisiyle eşleştirin; tüm kelimelerle.", nl:"Draai de kaarten om en koppel elk teken aan pinyin of vertaling, met alle geleerde woorden.", pl:"Odwracaj karty i łącz każdy znak z pinyin lub tłumaczeniem, ze wszystkimi poznanymi słowami.", sv:"Vänd korten och para ihop varje tecken med pinyin eller översättning, med alla studerade ord.", no:"Snu kortene og match hvert tegn med pinyin eller oversettelse, med alle innlærte ord.", da:"Vend kortene og match hvert tegn med pinyin eller oversættelse, med alle indlærte ord.", fi:"Käännä kortit ja yhdistä jokainen merkki pinyiniin tai käännökseen, kaikilla opituilla sanoilla.", el:"Γυρίστε τις κάρτες και αντιστοιχίστε κάθε χαρακτήρα με το πινγίν ή τη μετάφρασή του, με όλες τις λέξεις.", cs:"Otáčejte karty a spojte každý znak s pinyinem nebo překladem, se všemi naučenými slovy.", ro:"Întoarceți cărțile și asociați fiecare caracter cu pinyinul sau traducerea, cu toate cuvintele studiate.", uk:"Перевертайте картки та з'єднуйте ієрогліф із піньїнем або перекладом, з усіма вивченими словами." },
+  'exam.ready': { fr:"Prêt pour le grand test ?", en:"Ready for the grand test?" },
+  'exam.desc': { fr:"{n} questions mélangées sur tous les mots déjà étudiés : QCM pinyin, QCM traduction, écoute du robot et composition des caractères.", en:"{n} mixed questions on all studied words: pinyin MCQ, translation MCQ, robot listening and character building." },
+  'exam.weak': { fr:"Mots à réviser ({n}) :", en:"Words to review ({n}):" },
+  'exam.allOk': { fr:"🎉 Tous les mots sont mémorisés !", en:"🎉 All words are memorized!" },
+  'exam.listen': { fr:"Le robot lit un mot : cliquez le bon caractère.", en:"The robot reads a word: click the right character." },
+  'memory.ready': { fr:"Prêt à entraîner votre mémoire ?", en:"Ready to train your memory?" },
+  'memory.inst': { fr:"Retournez deux cartes : associez le caractère à son pinyin ou sa traduction.", en:"Flip two cards: match the character with its pinyin or translation." },
+  'memory.moves': { fr:"Coups : {n}", en:"Moves: {n}" },
+  'memory.pairs': { fr:"{a}/{b} paires", en:"{a}/{b} pairs" },
+  'bd.gtest': { fr:"🧪 Grand test réussi", en:"🧪 Grand test passed", es:"🧪 Gran examen superado", de:"🧪 Großer Test bestanden", it:"🧪 Grande test superato", pt:"🧪 Grande teste superado", ru:"🧪 Большой тест пройден", zh:"🧪 通过大测试", ja:"🧪 大テスト合格", ko:"🧪 종합 테스트 통과", ar:"🧪 اجتاز الاختبار الكبير", hi:"🧪 बड़ा टेस्ट पास", bn:"🧪 বড় পরীক্ষায় উত্তীর্ণ", tr:"🧪 Büyük test geçildi", nl:"🧪 Grote test gehaald", pl:"🧪 Duży test zaliczony", sv:"🧪 Stort test godkänt", no:"🧪 Stor test bestått", da:"🧪 Stor test bestået", fi:"🧪 Suuri testi läpäisty", el:"🧪 Μεγάλο τεστ επιτυχές", cs:"🧪 Velký test splněn", ro:"🧪 Test mare trecut", uk:"🧪 Великий тест складено" },
   'qcm.choose': { fr:"Choisissez le bon caractère :", en:"Choose the right characters:" },
   'rapid.inst': { fr:"Regardez le caractère et donnez sa traduction (10 secondes).", en:"Look at the character and give its translation (10 seconds)." },
   'rapid.reveal': { fr:"👁️ Révéler la traduction", en:"👁️ Reveal translation" },
@@ -4612,7 +4638,7 @@ function dayStats(level, day) {
   const p = getProgress();
   const lv = p.levels[level] || {};
   const d = lv.days ? (lv.days[day] || {}) : {};
-  const acts = ['ex1', 'ex2', 'ex3', 'ex4', 'ex5', 'qcm', 'rapid', 'write', 'phrase', 'review', 'robot', 'cards'];
+  const acts = ['ex1', 'ex2', 'ex3', 'ex4', 'ex5', 'qcm', 'rapid', 'write', 'phrase', 'review', 'exam', 'memory', 'robot', 'cards'];
   let done = 0;
   acts.forEach(a => { if (d[a] && typeof d[a] === 'object' && Object.keys(d[a]).length) done++; });
   return { data: d, done, total: acts.length, pct: Math.round(done / acts.length * 100) };
@@ -4677,6 +4703,7 @@ const BADGES = [
   { id: 'master5', icon: '👑' },
   { id: 'ear', icon: '👂' },
   { id: 'memory', icon: '🧠' },
+  { id: 'gtest', icon: '🧪' },
 ];
 function badgeName(id) { return t('bd.' + id); }
 function checkBadges() {
@@ -4712,6 +4739,11 @@ function checkBadges() {
   if (rob.flat().some(s => s >= 100) && !have.has('ear')) gained.push('ear');
   const crd = Object.values(p.levels).map(l => Object.values(l.days || {}).map(d => (d.cards && d.cards.best) || 0));
   if (crd.flat().some(s => s >= 100) && !have.has('memory')) gained.push('memory');
+  const gts = Object.values(p.levels).map(l => Object.values(l.days || {}).map(d => {
+    if (!d.exam) return 0;
+    return Math.max(d.exam.t1 || 0, d.exam.t2 || 0, d.exam.t3 || 0);
+  }));
+  if (gts.flat().some(s => s >= 80) && !have.has('gtest')) gained.push('gtest');
   if (gained.length) {
     p.badges = p.badges.concat(gained);
     saveProgress(p);
@@ -5340,11 +5372,13 @@ const ACTIVITIES = [
   ['write', '🖊️', 'act10', ['go'], ''],
   ['phrase', '📜', 'act11', ['t1', 't2', 't3', 't4'], ''],
   ['review', '🔁', 'act12', ['t1', 't2', 't3'], ''],
+  ['exam', '📋', 'act13', ['t1', 't2', 't3'], ''],
+  ['memory', '🧠', 'act14', ['t1', 't2', 't3'], ''],
   ['robot', '🤖', 'act6', ['best'], ''],
   ['cards', '🃏', 'act7', ['best'], ''],
 ];
 function actCard(n, icon, title, subtitle, desc, data, keys, activity, mode) {
-  const SEQ = ['ex1', 'ex2', 'phrase', 'review'];
+  const SEQ = ['ex1', 'ex2', 'phrase', 'review', 'exam', 'memory'];
   const seq = SEQ.includes(activity);
   const tiers = keys.map(k => {
     const idx = keys.indexOf(k);
@@ -5395,6 +5429,8 @@ function bindLearn() {
     else if (activity === 'write') openWriteExercise();
     else if (activity === 'phrase') openPhraseExercise(key);
     else if (activity === 'review') openReviewGame(key);
+    else if (activity === 'exam') openExamTest(key);
+    else if (activity === 'memory') openMemoryGame(key);
     else if (activity === 'robot') openRobotGame();
     else if (activity === 'cards') openCardsGame();
   }));
@@ -6362,6 +6398,254 @@ function openPhraseExercise(tier) {
   });
 }
 
+/* ================= GRAND TEST DE NIVEAU (tous les mots déjà étudiés) ================= */
+function openExamTest(tier) {
+  const day = dayWords(state.level, state.day);
+  const cfg = {
+    t1: { daysBack: 1, rounds: 8 },
+    t2: { daysBack: 6, rounds: 12 },
+    t3: { daysBack: 30, rounds: 15 },
+  }[tier];
+  let pool;
+  if (cfg.daysBack >= 30) {
+    pool = prevDaysWords(state.level, state.day).concat(day);
+  } else {
+    const words = WORDS[state.level] || [];
+    const days = chunkWords(words, TOTAL_DAYS);
+    const from = Math.max(0, state.day - 1 - cfg.daysBack);
+    pool = [];
+    for (let d = from; d <= state.day - 1; d++) pool = pool.concat(days[d] || []);
+  }
+  pool = shuffle(pool);
+  const total = Math.min(cfg.rounds, pool.length);
+  const wordsList = shuffle(pool).slice(0, total);
+  const TYPES = ['py2h', 'h2t', 'listen', 'compose'];
+  let qi = 0, correct = 0, missed = [], timer = null;
+
+  openExScreen(t('act13.title'), t('act13.sub'), `
+    <div class="tac" id="exam-start" style="padding-top:30px">
+      <div style="font-size:72px">📋</div>
+      <h2 class="t2" style="margin-top:16px">${t('exam.ready')}</h2>
+      <p class="muted" style="margin-top:8px;max-width:480px;margin-left:auto;margin-right:auto;line-height:1.6">${t('exam.desc', { n: total })}</p>
+      <button class="btn gold" id="exam-go" style="margin-top:22px;font-size:16px;padding:15px 34px">${t('robot.start')}</button>
+    </div>`, () => { });
+
+  $('#exam-go').addEventListener('click', () => {
+    try { const c = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); c.resume(); audioCtx = audioCtx || c; } catch (e) { }
+    nextQ();
+  });
+
+  function nextQ() {
+    if (qi >= wordsList.length) return finish();
+    const w = wordsList[qi];
+    const type = TYPES[qi % TYPES.length];
+    setRoundBadge(t('ex.mot') + ' ' + (qi + 1) + '/' + wordsList.length + ' · ' + type.toUpperCase());
+    if (type === 'py2h') renderPy2h(w);
+    else if (type === 'h2t') renderH2t(w);
+    else if (type === 'listen') renderListen(w);
+    else renderCompose(w);
+  }
+
+  function after(ok) {
+    if (ok) { correct++; soundOk(); }
+    else {
+      soundBad();
+      const cur = wordsList[qi];
+      if (cur && !missed.some(m => m.h === cur.h)) missed.push({ h: cur.h, p: cur.p, t: tr(cur) });
+    }
+    qi++;
+    setTimeout(nextQ, ok ? 700 : 1600);
+  }
+
+  function renderPy2h(w) {
+    const opts = shuffle([w].concat(shuffle(pool.filter(x => x.h !== w.h && x.p !== w.p)).slice(0, 3)));
+    const body = $('#ex-screen .ex-body');
+    body.innerHTML = `
+      <div class="tac" style="margin-top:10px">
+        <p class="muted">${t('qcm.choose')}</p>
+        <div class="fc-hz hanzi-font" style="font-size:46px;color:var(--gold);margin:20px 0 10px">${esc(w.p)}</div>
+        <div class="answer-grid" id="exam-grid" style="max-width:640px;margin:18px auto 0">
+          ${opts.map(o => `<button class="answer-card hanzi-font" data-h="${esc(o.h)}">${esc(o.h)}</button>`).join('')}
+        </div>
+      </div>`;
+    $$('#exam-grid .answer-card').forEach(b => b.addEventListener('click', () => {
+      if (b.classList.contains('good') || b.classList.contains('bad')) return;
+      const ok = b.dataset.h === w.h;
+      if (ok) b.classList.add('good');
+      else {
+        b.classList.add('bad');
+        $$('#exam-grid .answer-card').forEach(x => { if (x.dataset.h === w.h) x.classList.add('good'); });
+      }
+      after(ok);
+    }));
+  }
+
+  function renderH2t(w) {
+    const opts = shuffle([w].concat(shuffle(pool.filter(x => x.h !== w.h && tr(x) !== tr(w))).slice(0, 3)));
+    const body = $('#ex-screen .ex-body');
+    body.innerHTML = `
+      <div class="tac" style="margin-top:10px">
+        <p class="muted">${t('rapid.inst')}</p>
+        <div class="fc-hz hanzi-font" style="font-size:46px;margin:20px 0 10px">${esc(w.h)}</div>
+        <div class="answer-grid" id="exam-grid" style="max-width:640px;margin:18px auto 0">
+          ${opts.map(o => `<button class="answer-card" data-h="${esc(o.h)}" style="font-size:15px">${esc(tr(o))}</button>`).join('')}
+        </div>
+      </div>`;
+    $$('#exam-grid .answer-card').forEach(b => b.addEventListener('click', () => {
+      if (b.classList.contains('good') || b.classList.contains('bad')) return;
+      const ok = b.dataset.h === w.h;
+      if (ok) b.classList.add('good');
+      else {
+        b.classList.add('bad');
+        $$('#exam-grid .answer-card').forEach(x => { if (x.dataset.h === w.h) x.classList.add('good'); });
+      }
+      after(ok);
+    }));
+  }
+
+  function renderListen(w) {
+    const opts = shuffle([w].concat(shuffle(pool.filter(x => x.h !== w.h)).slice(0, 3)));
+    const body = $('#ex-screen .ex-body');
+    body.innerHTML = `
+      <div class="tac">
+        <div class="robot" id="robot-anim">🤖</div>
+        <p class="muted" style="margin-top:8px" id="robot-say">${t('robot.speaking')}</p>
+        <div class="countdown"><i id="cd-bar" style="width:100%"></i></div>
+        <div class="small muted" id="cd-txt">5 s</div>
+        <div class="answer-grid" id="exam-grid">
+          ${opts.map(o => `<button class="answer-card hanzi-font" data-h="${esc(o.h)}">${esc(o.h)}</button>`).join('')}
+        </div>
+        <button class="btn ghost sm" style="margin-top:18px" id="robot-replay">${t('robot.relisten')}</button>
+      </div>`;
+    const anim = $('#robot-anim');
+    anim.classList.add('talking');
+    speak(w.h, 0.95);
+    const t0 = Date.now();
+    let remain = 5;
+    let done = false;
+    const bar = $('#cd-bar'), txt = $('#cd-txt');
+    clearInterval(timer);
+    timer = setInterval(() => {
+      remain = 5 - (Date.now() - t0) / 1000;
+      if (remain <= 0) { clearInterval(timer); if (!done) { done = true; answerL(null); } return; }
+      bar.style.width = (remain / 5 * 100) + '%';
+      txt.textContent = remain.toFixed(1) + ' s';
+    }, 100);
+    $('#robot-replay').addEventListener('click', () => speak(w.h, 0.95));
+    $$('#exam-grid .answer-card').forEach(b => b.addEventListener('click', () => {
+      if (done) return;
+      done = true;
+      clearInterval(timer);
+      answerL(b.dataset.h === w.h ? b : null);
+    }));
+    function answerL(goodBtn) {
+      anim.classList.remove('talking');
+      if (goodBtn) { goodBtn.classList.add('good'); after(true); }
+      else {
+        $$('#exam-grid .answer-card').forEach(b => { if (b.dataset.h === w.h) b.classList.add('good'); });
+        $('#robot-say').innerHTML = t('robot.was', { h: esc(w.h), p: esc(w.p), t: esc(tr(w)) });
+        after(false);
+      }
+    }
+  }
+
+  function renderCompose(w) {
+    const chars = w.h.split('');
+    const nd = Math.max(3, 8 - chars.length);
+    const decoyChars = [];
+    shuffle(pool.filter(x => x.h !== w.h)).some(x => {
+      x.h.split('').forEach(c => { if (!chars.includes(c) && !decoyChars.includes(c) && decoyChars.length < nd) decoyChars.push(c); });
+      return decoyChars.length >= nd;
+    });
+    const tiles = shuffle(chars.concat(decoyChars));
+    const body = $('#ex-screen .ex-body');
+    body.innerHTML = `
+      <div class="tac">
+        <p class="muted">${t('write.inst')}</p>
+        <div class="builder-target" style="margin-top:16px">
+          <div class="btr" style="font-size:24px;color:var(--txt);font-weight:700">${esc(tr(w))}</div>
+          <div class="builder-slots" id="builder-slots">${chars.map((c, i) => `<div class="builder-slot" data-slot="${i}"></div>`).join('')}</div>
+        </div>
+        <div class="tile-pool" id="tile-pool">${tiles.map(c => `<button class="tile hanzi-font" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+        <div class="flex" style="justify-content:center;margin-top:16px;gap:12px">
+          <button class="btn ghost" id="btn-undo2">${t('ex.erase')}</button>
+          <button class="btn" id="btn-check" disabled>${t('ex.verify')}</button>
+        </div>
+      </div>`;
+    const slots = $$('#builder-slots .builder-slot');
+    let filled = [];
+    function sync() {
+      slots.forEach((s, i) => { s.textContent = filled[i] || ''; s.classList.toggle('filled', !!filled[i]); });
+      $('#btn-check').disabled = filled.length !== chars.length;
+    }
+    $$('#tile-pool .tile').forEach(t => t.addEventListener('click', () => {
+      if (filled.length >= chars.length || t.classList.contains('used')) return;
+      t.classList.add('used'); filled.push(t.dataset.c); soundClick(); sync();
+    }));
+    slots.forEach(s => s.addEventListener('click', () => {
+      if (!s.classList.contains('filled')) return;
+      const i = +s.dataset.slot; const c = filled[i]; filled.splice(i, 1);
+      const t = $$('#tile-pool .tile').find(x => x.dataset.c === c && x.classList.contains('used'));
+      if (t) t.classList.remove('used');
+      sync();
+    }));
+    $('#btn-undo2').addEventListener('click', () => {
+      filled.length = 0; $$('#tile-pool .tile').forEach(x => x.classList.remove('used')); sync();
+    });
+    $('#btn-check').addEventListener('click', () => {
+      const ok = filled.join('') === w.h;
+      const body2 = $('#ex-screen .ex-body');
+      body2.innerHTML = `
+        <div class="score-screen">
+          <div style="font-size:52px">${ok ? '✅' : '❌'}</div>
+          <p style="margin-top:12px;font-weight:700;font-size:17px">${ok ? t('ex.goodWord') : t('ex.rightWas')}</p>
+          <p class="hanzi-font" style="font-size:34px;margin-top:8px">${esc(w.h)}</p>
+          <p class="muted" style="margin-top:6px">${esc(w.p)} — ${esc(tr(w))}</p>
+        </div>`;
+      after(ok);
+    });
+  }
+
+  function finish() {
+    clearInterval(timer);
+    const score = wordsList.length ? Math.round(correct / wordsList.length * 100) : 0;
+    recordScore(state.level, state.day, 'exam', tier, score);
+    const stars = score >= 90 ? '⭐⭐⭐' : score >= 70 ? '⭐⭐' : score >= 50 ? '⭐' : '💪';
+    const msg = score >= 90 ? t('ex.great') : score >= 70 ? t('ex.good') : score >= 50 ? t('ex.ok') : t('ex.retry');
+    const body = $('#ex-screen .ex-body');
+    body.innerHTML = `
+      <div class="score-screen">
+        <div class="score-big ${score >= 80 ? 'jade' : 'gold'}">${score}%</div>
+        <div class="stars">${stars}</div>
+        <p style="font-size:17px;font-weight:700">${msg}</p>
+        ${missed.length === 0
+          ? `<p class="muted" style="margin-top:10px">${t('exam.allOk')}</p>`
+          : `
+          <div class="card pad" style="max-width:560px;margin:20px auto 0;text-align:left">
+            <div class="t2" style="font-size:15px;color:var(--gold)">${t('exam.weak', { n: missed.length })}</div>
+            <div class="word-table" style="margin-top:12px">
+              ${missed.map(m => `
+                <div class="word-row">
+                  <div class="hz hanzi-font">${esc(m.h)}</div>
+                  <div class="py">${esc(m.p)}</div>
+                  <div class="tr">${esc(m.t)}</div>
+                  <button class="spk" data-rev-speak="${esc(m.h)}">🔊</button>
+                </div>`).join('')}
+            </div>
+          </div>`}
+        <div class="flex" style="justify-content:center;margin-top:26px;gap:12px">
+          <button class="btn gold" data-replay>${t('ex.replay')}</button>
+          <button class="btn" data-ex-close>${t('ex.finish')}</button>
+        </div>
+      </div>`;
+    body.querySelectorAll('[data-rev-speak]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); speak(b.dataset.revSpeak); }));
+    body.querySelector('[data-replay]').addEventListener('click', () => openExamTest(tier));
+    body.querySelector('[data-ex-close]').addEventListener('click', closeExScreen);
+    if (score >= 80) confetti(70);
+    else if (score >= 50) confetti(30);
+  }
+}
+
 
 /* ============ HSK VOYAGE — Jeux (Robot & Cartes mémoire) ============ */
 
@@ -6643,6 +6927,94 @@ function openReviewGame(tier) {
     const score = targets.length ? Math.round(ok / targets.length * 100) : 0;
     recordScore(state.level, state.day, 'review', tier, score);
     scoreScreen(t('act12.title'), score, t('ex.answersOk', { a: ok, b: targets.length }), () => openReviewGame(tier));
+  }
+}
+
+/* ================= JEU 4 : MÉMOIRE / CONCENTRATION (tous les mots déjà étudiés) ================= */
+function openMemoryGame(tier) {
+  const day = dayWords(state.level, state.day);
+  const cfg = {
+    t1: { daysBack: 1, pairs: 6, pairType: 'pinyin' },
+    t2: { daysBack: 6, pairs: 8, pairType: 'trad' },
+    t3: { daysBack: 30, pairs: 10, pairType: 'trad' },
+  }[tier];
+  let pool;
+  if (cfg.daysBack >= 30) {
+    pool = prevDaysWords(state.level, state.day).concat(day);
+  } else {
+    const words = WORDS[state.level] || [];
+    const days = chunkWords(words, TOTAL_DAYS);
+    const from = Math.max(0, state.day - 1 - cfg.daysBack);
+    pool = [];
+    for (let d = from; d <= state.day - 1; d++) pool = pool.concat(days[d] || []);
+  }
+  const pairs = shuffle(pool).slice(0, Math.min(cfg.pairs, pool.length));
+  let moves = 0, found = 0;
+
+  openExScreen(t('act14.title'), t('act14.sub'), `
+    <div class="tac" id="mem-start" style="padding-top:30px">
+      <div style="font-size:72px">🧠</div>
+      <h2 class="t2" style="margin-top:16px">${t('memory.ready')}</h2>
+      <p class="muted" style="margin-top:8px;max-width:460px;margin-left:auto;margin-right:auto;line-height:1.6">${t('act14.desc')}</p>
+      <button class="btn gold" id="mem-go" style="margin-top:22px;font-size:16px;padding:15px 34px">${t('robot.start')}</button>
+    </div>`, () => { });
+
+  $('#mem-go').addEventListener('click', renderBoard);
+
+  function renderBoard() {
+    const cards = shuffle(
+      pairs.map((w, i) => ({ id: i, type: 'h', txt: w.h, big: true }))
+        .concat(pairs.map((w, i) => ({ id: i, type: cfg.pairType === 'pinyin' ? 'p' : 't', txt: cfg.pairType === 'pinyin' ? w.p : tr(w), big: false })))
+    );
+    setRoundBadge(t('memory.pairs', { a: found, b: pairs.length }));
+    const body = $('#ex-screen .ex-body');
+    body.innerHTML = `
+      <p class="muted tac">${t('memory.inst')}</p>
+      <div class="mem-grid" id="mem-grid">
+        ${cards.map(c => `
+          <div class="mem-card" data-idx="0" data-id="${c.id}" data-type="${c.type}">
+            <div class="mem-inner">
+              <div class="mem-face mem-back">旅</div>
+              <div class="mem-face mem-front ${c.type === 'h' ? 'hanzi-font' : ''}" style="${c.big ? 'font-size:22px' : 'font-size:13px'}">${esc(c.txt)}</div>
+            </div>
+          </div>`).join('')}
+      </div>
+      <div class="flex" style="justify-content:center;margin-top:20px">
+        <div class="small muted" id="mem-progress">${t('memory.moves', { n: moves })}</div>
+      </div>`;
+    let first = null, locked = false;
+    const els = $$('#mem-grid .mem-card');
+    els.forEach(el => el.addEventListener('click', () => {
+      if (locked || el.classList.contains('flipped') || el.classList.contains('matched')) return;
+      el.classList.add('flipped');
+      soundClick();
+      if (!first) { first = el; return; }
+      moves++;
+      $('#mem-progress').textContent = t('memory.moves', { n: moves });
+      const ok = first.dataset.id === el.dataset.id && first.dataset.type !== el.dataset.type;
+      if (ok) {
+        first.classList.add('matched'); el.classList.add('matched');
+        soundOk();
+        found++;
+        setRoundBadge(t('memory.pairs', { a: found, b: pairs.length }));
+        first = null;
+        if (found === pairs.length) {
+          setTimeout(() => {
+            const score = Math.round(pairs.length / Math.max(moves, pairs.length) * 100);
+            recordScore(state.level, state.day, 'memory', tier, score);
+            scoreScreen(t('act14.title'), score, t('memory.moves', { n: moves }), () => openMemoryGame(tier));
+          }, 700);
+        }
+      } else {
+        locked = true;
+        soundBad();
+        const a = first, b = el;
+        setTimeout(() => {
+          a.classList.remove('flipped'); b.classList.remove('flipped');
+          first = null; locked = false;
+        }, 750);
+      }
+    }));
   }
 }
 

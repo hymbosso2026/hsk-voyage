@@ -280,3 +280,91 @@ function openReviewGame(tier) {
     scoreScreen(t('act12.title'), score, t('ex.answersOk', { a: ok, b: targets.length }), () => openReviewGame(tier));
   }
 }
+
+/* ================= JEU 4 : MÉMOIRE / CONCENTRATION (tous les mots déjà étudiés) ================= */
+function openMemoryGame(tier) {
+  const day = dayWords(state.level, state.day);
+  const cfg = {
+    t1: { daysBack: 1, pairs: 6, pairType: 'pinyin' },
+    t2: { daysBack: 6, pairs: 8, pairType: 'trad' },
+    t3: { daysBack: 30, pairs: 10, pairType: 'trad' },
+  }[tier];
+  let pool;
+  if (cfg.daysBack >= 30) {
+    pool = prevDaysWords(state.level, state.day).concat(day);
+  } else {
+    const words = WORDS[state.level] || [];
+    const days = chunkWords(words, TOTAL_DAYS);
+    const from = Math.max(0, state.day - 1 - cfg.daysBack);
+    pool = [];
+    for (let d = from; d <= state.day - 1; d++) pool = pool.concat(days[d] || []);
+  }
+  const pairs = shuffle(pool).slice(0, Math.min(cfg.pairs, pool.length));
+  let moves = 0, found = 0;
+
+  openExScreen(t('act14.title'), t('act14.sub'), `
+    <div class="tac" id="mem-start" style="padding-top:30px">
+      <div style="font-size:72px">🧠</div>
+      <h2 class="t2" style="margin-top:16px">${t('memory.ready')}</h2>
+      <p class="muted" style="margin-top:8px;max-width:460px;margin-left:auto;margin-right:auto;line-height:1.6">${t('act14.desc')}</p>
+      <button class="btn gold" id="mem-go" style="margin-top:22px;font-size:16px;padding:15px 34px">${t('robot.start')}</button>
+    </div>`, () => { });
+
+  $('#mem-go').addEventListener('click', renderBoard);
+
+  function renderBoard() {
+    const cards = shuffle(
+      pairs.map((w, i) => ({ id: i, type: 'h', txt: w.h, big: true }))
+        .concat(pairs.map((w, i) => ({ id: i, type: cfg.pairType === 'pinyin' ? 'p' : 't', txt: cfg.pairType === 'pinyin' ? w.p : tr(w), big: false })))
+    );
+    setRoundBadge(t('memory.pairs', { a: found, b: pairs.length }));
+    const body = $('#ex-screen .ex-body');
+    body.innerHTML = `
+      <p class="muted tac">${t('memory.inst')}</p>
+      <div class="mem-grid" id="mem-grid">
+        ${cards.map(c => `
+          <div class="mem-card" data-idx="0" data-id="${c.id}" data-type="${c.type}">
+            <div class="mem-inner">
+              <div class="mem-face mem-back">旅</div>
+              <div class="mem-face mem-front ${c.type === 'h' ? 'hanzi-font' : ''}" style="${c.big ? 'font-size:22px' : 'font-size:13px'}">${esc(c.txt)}</div>
+            </div>
+          </div>`).join('')}
+      </div>
+      <div class="flex" style="justify-content:center;margin-top:20px">
+        <div class="small muted" id="mem-progress">${t('memory.moves', { n: moves })}</div>
+      </div>`;
+    let first = null, locked = false;
+    const els = $$('#mem-grid .mem-card');
+    els.forEach(el => el.addEventListener('click', () => {
+      if (locked || el.classList.contains('flipped') || el.classList.contains('matched')) return;
+      el.classList.add('flipped');
+      soundClick();
+      if (!first) { first = el; return; }
+      moves++;
+      $('#mem-progress').textContent = t('memory.moves', { n: moves });
+      const ok = first.dataset.id === el.dataset.id && first.dataset.type !== el.dataset.type;
+      if (ok) {
+        first.classList.add('matched'); el.classList.add('matched');
+        soundOk();
+        found++;
+        setRoundBadge(t('memory.pairs', { a: found, b: pairs.length }));
+        first = null;
+        if (found === pairs.length) {
+          setTimeout(() => {
+            const score = Math.round(pairs.length / Math.max(moves, pairs.length) * 100);
+            recordScore(state.level, state.day, 'memory', tier, score);
+            scoreScreen(t('act14.title'), score, t('memory.moves', { n: moves }), () => openMemoryGame(tier));
+          }, 700);
+        }
+      } else {
+        locked = true;
+        soundBad();
+        const a = first, b = el;
+        setTimeout(() => {
+          a.classList.remove('flipped'); b.classList.remove('flipped');
+          first = null; locked = false;
+        }, 750);
+      }
+    }));
+  }
+}
