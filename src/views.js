@@ -77,17 +77,21 @@ function bindOnboard() {
 
 /* ---------- VÉRIFICATION par email ---------- */
 let pendingVerify = { email: '', mailStatus: 'not-configured', code: '' };
+let resendTimer = null;
+let resendUntil = 0;
 function viewVerify() {
   const email = pendingVerify.email || '';
   const showCode = (pendingVerify.mailStatus === 'not-configured' || pendingVerify.mailStatus === 'demo') && pendingVerify.code;
+  const sent = pendingVerify.mailStatus === 'sent';
   return `
   <div class="verify-wrap">
     <div class="card verify-card">
       <div class="tac">
-        <div style="font-size:52px">📬</div>
+        <div style="font-size:52px">${sent ? '📬' : '✉️'}</div>
         <h1 class="t1" style="margin-top:10px">${t('verify.title')}</h1>
         <p class="muted" style="margin-top:10px">${t('verify.sub', { email: esc(email) })}</p>
       </div>
+      ${sent ? `<div class="verify-banner">${t('verify.mailSent', { email: esc(email) })}</div>` : ''}
       ${showCode ? `<div class="test-code">${pendingVerify.mailStatus === 'demo' ? t('verify.demo', { code: pendingVerify.code }) : t('verify.notconfigured', { code: pendingVerify.code })}</div>` : ''}
       <div class="code-row" id="code-row">
         ${[0, 1, 2, 3, 4, 5].map(i => `<input class="code-box" maxlength="1" inputmode="numeric" autocomplete="off" data-i="${i}">`).join('')}
@@ -102,36 +106,68 @@ function viewVerify() {
 }
 function bindVerify() {
   const email = pendingVerify.email || '';
+  if (resendTimer) { clearInterval(resendTimer); resendTimer = null; }
   const boxes = $$('#code-row .code-box');
-  boxes.forEach((b, i) => {
-    b.addEventListener('input', () => {
-      b.value = b.value.replace(/\D/g, '').slice(0, 1);
-      if (b.value && i < boxes.length - 1) boxes[i + 1].focus();
-    });
-    b.addEventListener('keydown', e => {
-      if (e.key === 'Backspace' && !b.value && i > 0) boxes[i - 1].focus();
-    });
-  });
+  let submitting = false;
   const read = () => boxes.map(b => b.value).join('');
-  $('#verify-go').addEventListener('click', async () => {
+  const submit = async () => {
+    if (submitting) return;
     const code = read();
-    if (code.length !== 6) { toast('❌ ' + t('verify.wrong')); return; }
+    if (code.length !== 6) { if (code) toast('❌ ' + t('verify.wrong')); return; }
+    submitting = true;
     const r = await doVerify(email, code);
-    if (!r.ok) { toast('❌ ' + t(r.msg || 'verify.wrong')); return; }
+    submitting = false;
+    if (!r.ok) { toast('❌ ' + t(r.msg || 'verify.wrong')); soundBad(); return; }
     soundOk(); confetti(30);
     toast(t('verify.ok'));
     state.view = 'auth';
     render();
+  };
+  boxes.forEach((b, i) => {
+    b.addEventListener('input', () => {
+      b.value = b.value.replace(/\D/g, '').slice(0, 1);
+      if (b.value && i < boxes.length - 1) boxes[i + 1].focus();
+      if (read().length === 6) submit();
+    });
+    b.addEventListener('keydown', e => {
+      if (e.key === 'Backspace' && !b.value && i > 0) boxes[i - 1].focus();
+    });
+    b.addEventListener('paste', e => {
+      e.preventDefault();
+      const txt = (e.clipboardData || window.clipboardData).getData('text').replace(/\D/g, '').slice(0, 6);
+      txt.split('').forEach((c, j) => { if (boxes[j]) boxes[j].value = c; });
+      if (read().length === 6) submit();
+    });
   });
-  $('#verify-resend').addEventListener('click', async () => {
-    if (!email) return;
+  $('#verify-go').addEventListener('click', submit);
+  const resendBtn = $('#verify-resend');
+  let cooldown = Math.max(0, Math.ceil((resendUntil - Date.now()) / 1000));
+  const tick = () => {
+    if (cooldown > 0) { cooldown--; resendBtn.textContent = t('verify.resendWait', { s: cooldown }); }
+    else { if (resendTimer) { clearInterval(resendTimer); resendTimer = null; } resendBtn.textContent = t('verify.resend'); }
+  };
+  if (cooldown > 0) { tick(); resendTimer = setInterval(tick, 1000); }
+  resendBtn.addEventListener('click', async () => {
+    if (cooldown > 0 || !email) return;
     toast(t('toast.ejTest'));
     const r = await resendCode(email);
+    if (!r.ok) {
+      if (r.msg === 'verify.cooldown' && r.secs) {
+        cooldown = Math.max(1, Math.ceil(r.secs));
+        resendUntil = Date.now() + cooldown * 1000;
+        tick();
+        if (!resendTimer) resendTimer = setInterval(tick, 1000);
+        toast('⏳ ' + t('verify.cooldown', { s: cooldown }));
+      } else toast('❌ ' + t(r.msg || 'verify.wrong'));
+      return;
+    }
     pendingVerify.code = r.code || pendingVerify.code || '';
     pendingVerify.mailStatus = r.mailStatus;
+    resendUntil = Date.now() + 60 * 1000;
     render();
     if (r.mailStatus === 'demo') toast(t('verify.demo', { code: pendingVerify.code }));
-    else toast(r.mailStatus === 'not-configured' ? t('verify.notconfigured', { code: pendingVerify.code }) : t('toast.codeSent', { email }));
+    else if (r.mailStatus === 'not-configured') toast(t('verify.notconfigured', { code: pendingVerify.code }));
+    else toast(t('toast.codeSent', { email }));
   });
   $('#verify-back').addEventListener('click', () => { state.view = 'auth'; render(); });
   setTimeout(() => boxes[0] && boxes[0].focus(), 60);
@@ -163,15 +199,15 @@ function viewAuth() {
         </div>
         <form id="form-login" novalidate>
           <div class="field"><label>${t('auth.email')}</label><input type="email" id="li-email" placeholder="${t('auth.phEmail')}" required><div class="err" id="li-email-err"></div></div>
-          <div class="field"><label>${t('auth.password')}</label><input type="password" id="li-pw" placeholder="••••••••" required><div class="err" id="li-pw-err"></div></div>
+          <div class="field"><label>${t('auth.password')}</label><div class="input-wrap"><input type="password" id="li-pw" placeholder="••••••••" required><button type="button" class="pw-eye" data-for="li-pw" tabindex="-1" title="${t('auth.showPw')}">👁</button></div><div class="err" id="li-pw-err"></div></div>
           <button class="btn" style="width:100%;margin-top:6px" type="submit">${t('auth.enter')}</button>
           <p class="small muted tac" style="margin-top:16px;line-height:1.6">${t('auth.haveAccount')} <a href="#" data-goto="register" style="font-weight:700">${t('auth.signup')}</a></p>
         </form>
         <form id="form-register" class="hidden" novalidate>
           <div class="field"><label>${t('auth.fullname')}</label><input type="text" id="rg-name" placeholder="${t('auth.phName')}" required><div class="err" id="rg-name-err"></div></div>
           <div class="field"><label>${t('auth.email')}</label><input type="email" id="rg-email" placeholder="${t('auth.phEmail')}" required><div class="err" id="rg-email-err"></div></div>
-          <div class="field"><label>${t('auth.pw6')}</label><input type="password" id="rg-pw" placeholder="••••••••" required><div class="err" id="rg-pw-err"></div></div>
-          <div class="field"><label>${t('auth.pw2')}</label><input type="password" id="rg-pw2" placeholder="••••••••" required><div class="err" id="rg-pw2-err"></div></div>
+          <div class="field"><label>${t('auth.pw6')}</label><div class="input-wrap"><input type="password" id="rg-pw" placeholder="••••••••" required><button type="button" class="pw-eye" data-for="rg-pw" tabindex="-1" title="${t('auth.showPw')}">👁</button></div><div class="pw-meter" id="rg-pw-meter"><i></i><i></i><i></i><span class="small muted" id="rg-pw-meter-lbl"></span></div><div class="err" id="rg-pw-err"></div></div>
+          <div class="field"><label>${t('auth.pw2')}</label><div class="input-wrap"><input type="password" id="rg-pw2" placeholder="••••••••" required><button type="button" class="pw-eye" data-for="rg-pw2" tabindex="-1" title="${t('auth.showPw')}">👁</button></div><div class="err" id="rg-pw2-err"></div></div>
           <button class="btn" style="width:100%;margin-top:6px" type="submit">${t('auth.create')}</button>
           <p class="small muted tac" style="margin-top:16px;line-height:1.6">${t('auth.hasAccount')} <a href="#" data-goto="login" style="font-weight:700">${t('auth.signin')}</a></p>
         </form>
@@ -195,6 +231,31 @@ function bindAuth() {
     $('#form-login').classList.toggle('hidden', which !== 'login');
     $('#form-register').classList.toggle('hidden', which !== 'register');
   }));
+  /* œil afficher/masquer le mot de passe */
+  $$('.pw-eye').forEach(b => b.addEventListener('click', () => {
+    const inp = $('#' + b.dataset.for);
+    if (!inp) return;
+    const show = inp.type === 'password';
+    inp.type = show ? 'text' : 'password';
+    b.textContent = show ? '🙈' : '👁';
+  }));
+  /* jauge de force du mot de passe (inscription) */
+  const pwInput = $('#rg-pw');
+  if (pwInput) {
+    const meter = $('#rg-pw-meter'), lbl = $('#rg-pw-meter-lbl');
+    pwInput.addEventListener('input', () => {
+      const v = pwInput.value;
+      let s = 0;
+      if (v.length >= 6) s++;
+      if (v.length >= 10) s++;
+      if (/[A-Z]/.test(v) && /[a-z]/.test(v)) s++;
+      if (/\d/.test(v)) s++;
+      if (/[^A-Za-z0-9]/.test(v)) s++;
+      const level = s <= 1 ? 1 : s <= 3 ? 2 : 3;
+      meter.className = 'pw-meter l' + level;
+      if (lbl) lbl.textContent = level === 1 ? t('auth.pwWeak') : level === 2 ? t('auth.pwOk') : t('auth.pwStrong');
+    });
+  }
   $('#form-login').addEventListener('submit', async e => {
     e.preventDefault();
     const email = $('#li-email').value.trim(), pw = $('#li-pw').value;

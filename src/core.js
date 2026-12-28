@@ -403,7 +403,7 @@ async function resendCode(email) {
   email = sanitize(email, 80);
   if (API_BASE) {
     const r = await apiCall('/resend', { email });
-    return { ok: r.ok, msg: r.msg, mailStatus: r.mailStatus || 'sent', demoCode: r.demoCode, code: r.demoCode };
+    return { ok: r.ok, msg: r.msg, secs: r.secs, mailStatus: r.mailStatus || 'sent', demoCode: r.demoCode, code: r.demoCode };
   }
   const users = store.get(LS.users, []);
   const u = users.find(x => x.email === email);

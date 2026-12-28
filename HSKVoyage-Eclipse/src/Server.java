@@ -64,6 +64,7 @@ public class Server {
     static String EMAILJS_PRIVATE = "";
 
     static final int CODE_LEN = 6;
+    static final long RESEND_SECS = 60;   // cooldown anti-spam entre deux renvois de code
     static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
     static final SecureRandom RAND = new SecureRandom();
 
@@ -71,6 +72,7 @@ public class Server {
     static final Object LOCK = new Object();
     static final Map<String, Long> LOCKED = new ConcurrentHashMap<>();          // email -> lockUntil
     static final Map<String, int[]> FAILS = new ConcurrentHashMap<>();          // email -> [count, windowStart]
+    static final Map<String, Long> LAST_RESEND = new ConcurrentHashMap<>();     // email -> dernier renvoi (ms)
     static List<List<Map<String, Object>>> wordsByLevel = new ArrayList<>();   // index = niveau-1
 
     public static void main(String[] args) throws Exception {
@@ -213,7 +215,8 @@ public class Server {
                 .POST(HttpRequest.BodyPublishers.ofString(Json.stringify(body)))
                 .build();
             HttpResponse<String> r = HTTP.send(req, HttpResponse.BodyHandlers.ofString());
-            System.out.println("EmailJS -> " + email + " : " + r.statusCode());
+            String detail = (r.statusCode() >= 200 && r.statusCode() < 300) ? "" : " | " + r.body().substring(0, Math.min(200, r.body().length()));
+            System.out.println("EmailJS -> " + email + " : " + r.statusCode() + detail);
             return (r.statusCode() >= 200 && r.statusCode() < 300) ? "sent" : "error";
         } catch (Exception e) {
             System.out.println("EmailJS échec : " + e.getMessage());
@@ -315,6 +318,14 @@ public class Server {
         String email = s(in, "email");
         Map<String, Object> u = findUser(email);
         if (u == null) return err(res, "err.nouser");
+        Long last = LAST_RESEND.get(email);
+        if (last != null && System.currentTimeMillis() - last < RESEND_SECS * 1000L) {
+            res.put("ok", false);
+            res.put("msg", "verify.cooldown");
+            res.put("secs", RESEND_SECS - (System.currentTimeMillis() - last) / 1000);
+            return res;
+        }
+        LAST_RESEND.put(email, System.currentTimeMillis());
         String code = genCode();
         synchronized (LOCK) { u.put("code", code); u.put("codeExp", System.currentTimeMillis() + VERIFY_MINUTES * 60 * 1000L); }
         saveUsers();

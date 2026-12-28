@@ -1,0 +1,7 @@
+# Secrets et données utilisateurs : jamais publiés
+config.properties
+HSKVoyage-Eclipse/config.properties
+HSKVoyage-Eclipse/data/users.json
+data/users.json
+HSKVoyage-Eclipse/bin/
+bin/
