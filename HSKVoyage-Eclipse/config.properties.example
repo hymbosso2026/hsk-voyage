@@ -1,0 +1,9 @@
+# HSK Voyage — configuration EmailJS (emails réels de vérification)
+# Copiez ce fichier en `config.properties` (sans `.example`) puis remplissez
+# avec les clés de votre compte EmailJS (les mêmes que l'application e-commerce).
+# Clés disponibles sur : https://dashboard.emailjs.com/admin
+
+emailjs.service = VOTRE_SERVICE_ID
+emailjs.template = VOTRE_TEMPLATE_ID
+emailjs.public = VOTRE_PUBLIC_KEY
+# emailjs.private = (optionnel) VOTRE_PRIVATE_KEY

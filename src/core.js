@@ -311,7 +311,39 @@ function checkBadges() {
 }
 
 /* ---------- auth ---------- */
+/* Mode « serveur » (projet Eclipse) : quand l'app est servie par Server.java
+   (balise <meta name="hsk-api"> injectée par le serveur), l'authentification et
+   les comptes passent par l'API Java (base de données côté serveur + email réel
+   via EmailJS). Sinon : localStorage. */
+const API_BASE = document.querySelector('meta[name="hsk-api"]') ? '/api' : '';
+async function apiCall(path, body) {
+  try {
+    const r = await fetch(API_BASE + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+    return await r.json();
+  } catch (e) { return { ok: false, msg: 'err.network' }; }
+}
+const attemptsKey = email => 'hv_attempts_' + email;
+function clearAttempts(email) { store.del(attemptsKey(email)); }
+function checkLocked(email) {
+  const a = store.get(attemptsKey(email), { n: 0, lockUntil: 0 });
+  if (Date.now() < a.lockUntil) return Math.ceil((a.lockUntil - Date.now()) / 1000);
+  return 0;
+}
+function failAttempt(email) {
+  const a = store.get(attemptsKey(email), { n: 0, lockUntil: 0 });
+  a.n++;
+  if (a.n >= 10) { a.n = 0; a.lockUntil = Date.now() + 5 * 60 * 1000; }
+  else if (a.n >= 5) { a.n = 0; a.lockUntil = Date.now() + 60 * 1000; }
+  store.set(attemptsKey(email), a);
+}
+function sanitize(v, max) { return String(v || '').replace(/[<>]/g, '').slice(0, max || 80).trim(); }
+
 async function doRegister(name, email, pw) {
+  name = sanitize(name, 60); email = sanitize(email, 80);
+  if (API_BASE) {
+    const r = await apiCall('/register', { name, email, pw });
+    return { ok: r.ok, msg: r.msg, mailStatus: r.mailStatus || 'sent', demoCode: r.demoCode, code: r.demoCode };
+  }
   const users = store.get(LS.users, []);
   if (users.some(u => u.email === email)) return { ok: false, msg: 'err.exists' };
   const salt = Math.random().toString(36).slice(2) + Date.now().toString(36);
@@ -329,17 +361,34 @@ async function doRegister(name, email, pw) {
   return { ok: true, mailStatus, code };
 }
 async function doLogin(email, pw) {
+  email = sanitize(email, 80);
+  if (API_BASE) {
+    const locked = checkLocked(email);
+    if (locked) return { ok: false, msg: 'err.locked', secs: locked };
+    const r = await apiCall('/login', { email, pw });
+    if (!r.ok) { failAttempt(email); if (r.msg === 'err.locked') return { ok: false, msg: r.msg, secs: r.secs }; return { ok: false, msg: r.msg, unverified: r.unverified, email }; }
+    clearAttempts(email);
+    store.set(LS.session, { email, name: r.name, api: true });
+    return { ok: true, name: r.name };
+  }
+  const locked = checkLocked(email);
+  if (locked) return { ok: false, msg: 'err.locked', secs: locked };
   const users = store.get(LS.users, []);
   const u = users.find(x => x.email === email);
   if (!u) return { ok: false, msg: 'err.nouser' };
   const h = await hashPassword(pw, u.salt);
-  if (h !== u.passHash) return { ok: false, msg: 'err.badpw' };
+  if (h !== u.passHash) { failAttempt(email); return { ok: false, msg: 'err.badpw' }; }
+  clearAttempts(email);
   // Les anciens comptes (sans champ `verified`) sont considérés comme vérifiés.
   if (u.verified === false) return { ok: false, unverified: true, email };
   store.set(LS.session, { email });
   return { ok: true };
 }
 function doVerify(email, code) {
+  email = sanitize(email, 80);
+  if (API_BASE) {
+    return apiCall('/verify', { email, code }).then(r => ({ ok: r.ok, msg: r.msg }));
+  }
   const users = store.get(LS.users, []);
   const u = users.find(x => x.email === email);
   if (!u) return { ok: false, msg: 'err.nouser' };
@@ -351,6 +400,11 @@ function doVerify(email, code) {
   return { ok: true };
 }
 async function resendCode(email) {
+  email = sanitize(email, 80);
+  if (API_BASE) {
+    const r = await apiCall('/resend', { email });
+    return { ok: r.ok, msg: r.msg, mailStatus: r.mailStatus || 'sent', demoCode: r.demoCode, code: r.demoCode };
+  }
   const users = store.get(LS.users, []);
   const u = users.find(x => x.email === email);
   if (!u) return { ok: false, msg: 'err.nouser' };

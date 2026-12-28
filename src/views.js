@@ -1,24 +1,31 @@
 /* ============ HSK VOYAGE — Vues ============ */
 
 /* ---------- Logo (SVG inline, sans filigrane) ---------- */
-function sealMark() { return '<span class="seal">旅</span>'; }
+function sealMark() { return '<span class="seal">NKH</span>'; }
 function logoSvg() {
-  return `<svg class="hsk-logo" viewBox="0 0 660 190" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="HSK Voyage">
+  return `<svg class="hsk-logo" viewBox="0 0 660 190" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="NKH HSK Voyage">
     <defs>
       <linearGradient id="goldGrad" x1="0" y1="0" x2="1" y2="0">
         <stop offset="0" stop-color="#e3bd68"/>
         <stop offset="0.5" stop-color="#f8e6ae"/>
         <stop offset="1" stop-color="#d8a64d"/>
       </linearGradient>
+      <linearGradient id="nkhGrad" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#ffffff"/>
+        <stop offset="1" stop-color="#f8e6ae"/>
+      </linearGradient>
     </defs>
     <g transform="translate(118,95)">
-      <rect x="-56" y="-56" width="112" height="112" rx="18" fill="#c0392b"/>
-      <rect x="-47" y="-47" width="94" height="94" rx="13" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="2.5"/>
-      <text x="0" y="34" font-size="82" fill="#ffffff" text-anchor="middle" font-family="'Noto Serif SC','Songti SC',serif">旅</text>
+      <rect x="-62" y="-62" width="124" height="124" rx="22" fill="#c0392b"/>
+      <rect x="-53" y="-53" width="106" height="106" rx="16" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="2.5"/>
+      <rect x="-46" y="-46" width="92" height="92" rx="12" fill="none" stroke="url(#nkhGrad)" stroke-width="1.2" opacity=".45"/>
+      <text x="0" y="30" font-size="56" fill="url(#nkhGrad)" text-anchor="middle" font-family="'Noto Serif SC',Georgia,serif" font-weight="900" letter-spacing="2">NKH</text>
+      <text x="0" y="48" font-size="13" fill="#f8e6ae" text-anchor="middle" font-family="'Noto Sans SC',sans-serif" letter-spacing="4" opacity=".95">旅 · VOYAGE</text>
     </g>
-    <path d="M 200 62 Q 410 6 624 62" fill="none" stroke="url(#goldGrad)" stroke-width="5" stroke-linecap="round" stroke-dasharray="0.1 17"/>
-    <path d="M 200 142 Q 410 198 624 142" fill="none" stroke="url(#goldGrad)" stroke-width="5" stroke-linecap="round" stroke-dasharray="0.1 17"/>
-    <text x="412" y="116" font-size="58" fill="url(#goldGrad)" text-anchor="middle" font-family="'Noto Serif SC',Georgia,serif" font-weight="700" letter-spacing="5">HSK VOYAGE</text>
+    <path d="M 208 60 Q 420 4 632 60" fill="none" stroke="url(#goldGrad)" stroke-width="5" stroke-linecap="round" stroke-dasharray="0.1 17"/>
+    <path d="M 208 140 Q 420 196 632 140" fill="none" stroke="url(#goldGrad)" stroke-width="5" stroke-linecap="round" stroke-dasharray="0.1 17"/>
+    <text x="420" y="100" font-size="46" fill="url(#goldGrad)" text-anchor="middle" font-family="'Noto Serif SC',Georgia,serif" font-weight="700" letter-spacing="4">HSK VOYAGE</text>
+    <text x="420" y="128" font-size="14" fill="#9aa4c0" text-anchor="middle" font-family="'Noto Sans SC',sans-serif" letter-spacing="2">APPRENDRE LE CHINOIS · 30 JOURS</text>
   </svg>`;
 }
 
@@ -72,7 +79,7 @@ function bindOnboard() {
 let pendingVerify = { email: '', mailStatus: 'not-configured', code: '' };
 function viewVerify() {
   const email = pendingVerify.email || '';
-  const showCode = pendingVerify.mailStatus === 'not-configured' && pendingVerify.code;
+  const showCode = (pendingVerify.mailStatus === 'not-configured' || pendingVerify.mailStatus === 'demo') && pendingVerify.code;
   return `
   <div class="verify-wrap">
     <div class="card verify-card">
@@ -81,7 +88,7 @@ function viewVerify() {
         <h1 class="t1" style="margin-top:10px">${t('verify.title')}</h1>
         <p class="muted" style="margin-top:10px">${t('verify.sub', { email: esc(email) })}</p>
       </div>
-      ${showCode ? `<div class="test-code">${t('verify.notconfigured', { code: pendingVerify.code })}</div>` : ''}
+      ${showCode ? `<div class="test-code">${pendingVerify.mailStatus === 'demo' ? t('verify.demo', { code: pendingVerify.code }) : t('verify.notconfigured', { code: pendingVerify.code })}</div>` : ''}
       <div class="code-row" id="code-row">
         ${[0, 1, 2, 3, 4, 5].map(i => `<input class="code-box" maxlength="1" inputmode="numeric" autocomplete="off" data-i="${i}">`).join('')}
       </div>
@@ -106,11 +113,11 @@ function bindVerify() {
     });
   });
   const read = () => boxes.map(b => b.value).join('');
-  $('#verify-go').addEventListener('click', () => {
+  $('#verify-go').addEventListener('click', async () => {
     const code = read();
     if (code.length !== 6) { toast('❌ ' + t('verify.wrong')); return; }
-    const r = doVerify(email, code);
-    if (!r.ok) { toast('❌ ' + t(r.msg)); return; }
+    const r = await doVerify(email, code);
+    if (!r.ok) { toast('❌ ' + t(r.msg || 'verify.wrong')); return; }
     soundOk(); confetti(30);
     toast(t('verify.ok'));
     state.view = 'auth';
@@ -120,10 +127,11 @@ function bindVerify() {
     if (!email) return;
     toast(t('toast.ejTest'));
     const r = await resendCode(email);
-    pendingVerify.code = r.code || pendingVerify.code;
+    pendingVerify.code = r.code || pendingVerify.code || '';
     pendingVerify.mailStatus = r.mailStatus;
     render();
-    toast(r.mailStatus === 'not-configured' ? t('verify.notconfigured', { code: pendingVerify.code }) : t('toast.codeSent', { email }));
+    if (r.mailStatus === 'demo') toast(t('verify.demo', { code: pendingVerify.code }));
+    else toast(r.mailStatus === 'not-configured' ? t('verify.notconfigured', { code: pendingVerify.code }) : t('toast.codeSent', { email }));
   });
   $('#verify-back').addEventListener('click', () => { state.view = 'auth'; render(); });
   setTimeout(() => boxes[0] && boxes[0].focus(), 60);
@@ -197,6 +205,7 @@ function bindAuth() {
     const btn = $('#form-login button[type=submit]'); btn.disabled = true; const old = btn.textContent; btn.textContent = '⏳ ' + t('auth.loading');
     const r = await doLogin(email, pw);
     btn.disabled = false; btn.textContent = old;
+    if (r.secs) { toast(t('err.locked', { s: r.secs })); return; }
     if (r.unverified) {
       pendingVerify = { email, mailStatus: 'sent', code: '' };
       state.view = 'verify';
@@ -205,7 +214,8 @@ function bindAuth() {
       return;
     }
     if (!r.ok) { toast('❌ ' + t(r.msg)); return; }
-    state.user = store.get(LS.users, []).find(u => u.email === email);
+    if (r.name) state.user = { email, name: r.name, lang: 'fr' };
+    else state.user = store.get(LS.users, []).find(u => u.email === email);
     state.lang = state.user.lang || 'fr';
     const p = getProgress(); state.lang = p.lang || state.lang;
     state.view = 'home';
@@ -230,10 +240,11 @@ function bindAuth() {
     const r = await doRegister(name, email, pw);
     btn.disabled = false; btn.textContent = old;
     if (!r.ok) { toast('❌ ' + t(r.msg)); return; }
-    pendingVerify = { email, mailStatus: r.mailStatus, code: r.code };
+    pendingVerify = { email, mailStatus: r.mailStatus, code: r.code || '' };
     state.view = 'verify';
     render();
-    toast(r.mailStatus === 'not-configured' ? t('verify.notconfigured', { code: r.code }) : t('toast.codeSent', { email }));
+    if (r.mailStatus === 'demo') toast(t('verify.demo', { code: r.code }));
+    else toast(r.mailStatus === 'not-configured' ? t('verify.notconfigured', { code: r.code }) : t('toast.codeSent', { email }));
   });
 }
 function openWelcomeModal(name) {
@@ -715,122 +726,201 @@ function bindSettings() {
   });
 }
 
-/* ---------- DÉCOUVERTE & IA ---------- */
-const DISCOVERY = {
-  pays: { icon: '🌍', key: 'disco.catPays', items: ['France', 'Chine', 'Japon', 'Brésil', 'Cameroun', 'Sénégal', 'Canada', 'Italie', 'Espagne', 'États-Unis', 'Corée du Sud', 'Maroc'] },
-  villes: { icon: '🏙️', key: 'disco.catVilles', items: ['Paris', 'Pékin', 'Shanghai', 'New York', 'Londres', 'Dubaï', 'Tokyo', 'Douala', 'Yaoundé', 'Montréal', 'Sydney', 'Le Caire'] },
-  sport: { icon: '⚽', key: 'disco.catSport', items: ['Lionel Messi', 'Cristiano Ronaldo', 'Kylian Mbappé', 'LeBron James', 'Serena Williams', 'Novak Djokovic', "Samuel Eto'o", 'Usain Bolt', 'Teddy Riner', 'Victor Wembanyama', 'Roger Federer', 'Simone Biles'] },
-  musique: { icon: '🎵', key: 'disco.catMusique', items: ['Michael Jackson', 'Céline Dion', 'Beyoncé', 'Fally Ipupa', 'Aya Nakamura', 'Édith Piaf', 'Bob Marley', 'Ludwig van Beethoven', 'Jay Chou', 'Burna Boy', 'Whitney Houston', 'Franco Luambo'] },
-};
-const ENGINES = [
-  { n: '🔍 Google', u: 'https://www.google.com/search?q=' },
-  { n: '🔎 Bing', u: 'https://www.bing.com/search?q=' },
-  { n: '🇨🇳 Baidu', u: 'https://www.baidu.com/s?wd=' },
-  { n: '🦆 DuckDuckGo', u: 'https://duckduckgo.com/?q=' },
-  { n: '🎬 YouTube', u: 'https://www.youtube.com/results?search_query=' },
-  { n: '📚 Wikipédia', u: 'https://fr.wikipedia.org/w/index.php?search=' },
+/* ---------- DÉCOUVERTE : base de données + encyclopédie + assistant + moteurs ---------- */
+const ENCYCLO = [
+  { id: 'chine', icon: '🏯', q: ['Chine', 'China', '中国'], t: { fr: 'La Chine', en: 'China' }, txt: { fr: ["La Chine (中国, Zhōngguó) est le pays le plus peuplé du monde avec plus de 1,4 milliard d'habitants. Sa capitale est Pékin et sa langue officielle est le chinois standard, appelé mandarin (普通话, Pǔtōnghuà).", "La Chine possède plus de 5 000 ans d'histoire et 56 groupes ethniques reconnus. Le pays est célèbre pour ses inventions anciennes : le papier, l'imprimerie, la boussole et la poudre à canon."], en: ["China (中国, Zhōngguó) is the most populous country in the world, with more than 1.4 billion people. Its capital is Beijing and its official language is Standard Chinese, called Mandarin (普通话, Pǔtōnghuà).", "China has more than 5,000 years of history and 56 recognised ethnic groups. The country is famous for its ancient inventions: paper, printing, the compass and gunpowder."] } },
+  { id: 'muraille', icon: '🧱', q: ['Grande Muraille', 'Great Wall', '长城'], t: { fr: 'La Grande Muraille', en: 'The Great Wall' }, txt: { fr: ["La Grande Muraille (长城, Chángchéng) s'étend sur plus de 20 000 km à travers le nord de la Chine. Elle a été construite sur plus de 2 000 ans pour protéger le pays des invasions.", "En chinois, son nom signifie « la longue muraille ». La partie la plus visitée, Badaling, se trouve près de Pékin et attire des millions de touristes chaque année."], en: ["The Great Wall (长城, Chángchéng) stretches over 20,000 km across northern China. It was built over more than 2,000 years to protect the country from invasions.", "In Chinese, its name means “the long wall”. The most visited section, Badaling, is near Beijing and attracts millions of tourists every year."] } },
+  { id: 'pekin', icon: '🏛️', q: ['Pékin', 'Beijing', '北京'], t: { fr: 'Pékin', en: 'Beijing' }, txt: { fr: ["Pékin (北京, Běijīng) est la capitale de la Chine. Son nom signifie littéralement « capitale du Nord ». Elle compte plus de 21 millions d'habitants.", "Pékin abrite la Cité interdite, le Temple du Ciel et les hutong, les anciens quartiers à ruelles traditionnelles. C'est aussi le centre politique et culturel du pays."], en: ["Beijing (北京, Běijīng) is the capital of China. Its name literally means “northern capital”. It has more than 21 million inhabitants.", "Beijing is home to the Forbidden City, the Temple of Heaven and the hutong, the old neighbourhoods with traditional alleys. It is also the political and cultural centre of the country."] } },
+  { id: 'langue', icon: '🗣️', q: ['Mandarin', 'Chinois', 'Chinese language', '汉语'], t: { fr: 'La langue chinoise', en: 'The Chinese language' }, txt: { fr: ["Le mandarin (普通话, Pǔtōnghuà) est la langue officielle de la Chine. Il est parlé par plus d'un milliard de personnes et s'écrit avec des caractères chinois (汉字, hànzì).", "La prononciation s'écrit en pinyin, un alphabet latin avec des accents indiquant les tons. Une même syllabe peut avoir jusqu'à 4 significations différentes selon le ton."], en: ["Mandarin (普通话, Pǔtōnghuà) is the official language of China. It is spoken by more than one billion people and is written with Chinese characters (汉字, hànzì).", "Pronunciation is written in pinyin, a Latin alphabet with accents showing the tones. The same syllable can have up to 4 different meanings depending on the tone."] } },
+  { id: 'hanzi', icon: '🀄', q: ['Caractères', 'Hanzi', '汉字'], t: { fr: 'Les caractères (hanzi)', en: 'Chinese characters (hanzi)' }, txt: { fr: ["Les caractères chinois (汉字, hànzì) sont des signes qui représentent un sens et parfois un son. Un caractère est composé de traits écrits dans un ordre précis, et un mot est souvent formé de deux caractères.", "Pour lire un journal chinois, il faut connaître environ 2 000 caractères. Le HSK 1–5 que vous apprenez dans HSK Voyage couvre les caractères les plus utiles au quotidien."], en: ["Chinese characters (汉字, hànzì) are signs that represent a meaning and sometimes a sound. A character is made of strokes written in a precise order, and a word is often formed of two characters.", "To read a Chinese newspaper you need about 2,000 characters. The HSK 1–5 you learn in HSK Voyage covers the most useful everyday characters."] } },
+  { id: 'pinyin', icon: '🔤', q: ['Pinyin', '拼音'], t: { fr: 'Le pinyin', en: 'Pinyin' }, txt: { fr: ["Le pinyin (拼音, pīnyīn) est le système officiel pour écrire la prononciation du mandarin avec l'alphabet latin. Il a été adopté en 1958 et est utilisé partout dans le monde pour apprendre le chinois.", "Dans HSK Voyage, chaque mot affiche son pinyin : par exemple 你好 s'écrit nǐ hǎo et signifie « bonjour ». Les accents indiquent les tons."], en: ["Pinyin (拼音, pīnyīn) is the official system for writing Mandarin pronunciation with the Latin alphabet. It was adopted in 1958 and is used worldwide to learn Chinese.", "In HSK Voyage, every word shows its pinyin: for example 你好 is written nǐ hǎo and means “hello”. The accents show the tones."] } },
+  { id: 'tons', icon: '🎵', q: ['Tons', 'Tones', '声调'], t: { fr: 'Les 4 tons', en: 'The 4 tones' }, txt: { fr: ["Le mandarin possède 4 tons : le 1er est haut et plat (mā), le 2e monte (má), le 3e descend puis remonte (mǎ), le 4e descend brusquement (mà). Il existe aussi un ton neutre.", "Avec la syllabe « ma », les tons changent totalement le sens : mā (maman), má (chanvre), mǎ (cheval), mà (insulter). C'est pourquoi la maîtrise des tons est essentielle."], en: ["Mandarin has 4 tones: the 1st is high and flat (mā), the 2nd rises (má), the 3rd dips then rises (mǎ), the 4th falls sharply (mà). There is also a neutral tone.", "With the syllable “ma”, the tones change the meaning completely: mā (mother), má (hemp), mǎ (horse), mà (to scold). That is why mastering tones is essential."] } },
+  { id: 'hsk', icon: '🎓', q: ['HSK', 'Hanyu Shuiping Kaoshi'], t: { fr: 'Le HSK', en: 'The HSK' }, txt: { fr: ["Le HSK (汉语水平考试, Hànyǔ Shuǐpíng Kǎoshì) est l'examen officiel de niveau de chinois. Il comporte 9 niveaux dans la nouvelle échelle, dont HSK 1 à 5 couverts par cette application.", "HSK 1 : 150 mots, HSK 2 : 150 mots supplémentaires, HSK 3 : 300, HSK 4 : 600, HSK 5 : 1 300. Au total, cette application vous apprend plus de 2 500 mots."], en: ["The HSK (汉语水平考试, Hànyǔ Shuǐpíng Kǎoshì) is the official Chinese proficiency exam. It has 9 levels on the new scale, including HSK 1 to 5 covered by this app.", "HSK 1: 150 words, HSK 2: 150 more words, HSK 3: 300, HSK 4: 600, HSK 5: 1,300. In total, this app teaches you more than 2,500 words."] } },
+  { id: 'nouvelan', icon: '🧧', q: ['Nouvel An chinois', 'Chinese New Year', '春节'], t: { fr: 'Le Nouvel An chinois', en: 'Chinese New Year' }, txt: { fr: ["Le Nouvel An chinois (春节, Chūnjié), aussi appelé Fête du Printemps, est la fête la plus importante de Chine. Il tombe entre fin janvier et fin février selon le calendrier lunaire.", "On y fait des repas de famille, on offre des enveloppes rouges (红包, hóngbāo) avec de l'argent, et on termine par la fête des Lanternes (元宵节)."], en: ["Chinese New Year (春节, Chūnjié), also called Spring Festival, is the most important holiday in China. It falls between late January and late February according to the lunar calendar.", "People share family meals, give red envelopes (红包, hóngbāo) with money, and finish with the Lantern Festival (元宵节)."] } },
+  { id: 'the', icon: '🍵', q: ['Thé', 'Tea', '茶'], t: { fr: 'Le thé chinois', en: 'Chinese tea' }, txt: { fr: ["Le thé (茶, chá) est né en Chine il y a plus de 4 000 ans. Le mot « thé » vient d'ailleurs du chinois « chá » ou du dialecte du Fujian « te ».", "Les thés chinois les plus célèbres sont le Longjing (thé vert de Hangzhou), le Pu-erh (thé fermenté du Yunnan) et le Tieguanyin (oolong)."], en: ["Tea (茶, chá) was born in China more than 4,000 years ago. The word “tea” actually comes from the Chinese “chá” or the Fujian dialect “te”.", "The most famous Chinese teas are Longjing (green tea from Hangzhou), Pu-erh (fermented tea from Yunnan) and Tieguanyin (oolong)."] } },
+  { id: 'dragon', icon: '🐉', q: ['Dragon', '龙'], t: { fr: 'Le dragon chinois', en: 'The Chinese dragon' }, txt: { fr: ["Le dragon (龙, lóng) est le symbole de la Chine. Contrairement au dragon occidental, le dragon chinois est bienveillant : il apporte la pluie, la chance et la puissance.", "Il apparaît dans les danses du Nouvel An, sur les costumes impériaux et dans le mot « descendant du dragon » (龙的传人) qui désigne le peuple chinois."], en: ["The dragon (龙, lóng) is the symbol of China. Unlike the Western dragon, the Chinese dragon is benevolent: it brings rain, luck and power.", "It appears in New Year dances, on imperial costumes and in the phrase “descendants of the dragon” (龙的传人) which refers to the Chinese people."] } },
+  { id: 'confucius', icon: '📜', q: ['Confucius', '孔子'], t: { fr: 'Confucius', en: 'Confucius' }, txt: { fr: ["Confucius (孔子, Kǒngzǐ, 551–479 av. J.-C.) est le plus grand philosophe chinois. Ses enseignements sur la morale, la famille et l'éducation ont façonné la civilisation chinoise.", "Il disait : « Celui qui ne progresse pas chaque jour recule chaque jour. » Les Instituts Confucius dans le monde portent son nom pour promouvoir la langue chinoise."], en: ["Confucius (孔子, Kǒngzǐ, 551–479 BC) is the greatest Chinese philosopher. His teachings on morality, family and education shaped Chinese civilisation.", "He said: “He who does not progress every day regresses every day.” The Confucius Institutes around the world are named after him to promote the Chinese language."] } },
 ];
-let discoState = { cat: 'pays', query: '' };
+const ENGINES = [
+  { n: '🔍 Baidu', u: 'https://www.baidu.com/s?wd=' },
+  { n: '🔎 Bing', u: 'https://www.bing.com/search?q=' },
+  { n: '🌐 Google', u: 'https://www.google.com/search?q=' },
+  { n: '🇷🇺 Yandex', u: 'https://yandex.com/search/?text=' },
+  { n: '📖 Youdao (dict.)', u: 'https://dict.youdao.com/w/eng/' },
+  { n: '📹 Bilibili (vidéos)', u: 'https://search.bilibili.com/all?keyword=' },
+  { n: '🎬 YouTube', u: 'https://www.youtube.com/results?search_query=' },
+];
+let discoState = { tab: 'words', query: '', lv: 0, topic: null };
 
-async function wikiSummary(title) {
-  try {
-    const r = await fetch('https://fr.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(title), { signal: AbortSignal.timeout(9000) });
-    if (!r.ok) return null;
-    const j = await r.json();
-    return { title: j.title, extract: j.extract, img: j.thumbnail && j.thumbnail.source, url: (j.content_urls && j.content_urls.desktop && j.content_urls.desktop.page) || '' };
-  } catch (e) { return null; }
+function discoWordCounts() {
+  const counts = {}; let total = 0;
+  [1, 2, 3, 4, 5].forEach(L => { counts[L] = (WORDS[L] || []).length; total += counts[L]; });
+  return { counts, total };
 }
-async function commonsImages(query, n) {
-  try {
-    const u = 'https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=' + encodeURIComponent(query) + '&gsrnamespace=6&gsrlimit=' + (n || 12) + '&prop=imageinfo&iiprop=url&iiurlwidth=420&format=json&origin=*';
-    const r = await fetch(u, { signal: AbortSignal.timeout(10000) });
-    if (!r.ok) return [];
-    const j = await r.json();
-    const pages = (j.query && j.query.pages) || {};
-    return Object.values(pages).map(p => p.imageinfo && p.imageinfo[0] && p.imageinfo[0].thumburl).filter(u2 => u2 && /\.(jpe?g|png|gif)$/i.test(String(u2).split('?')[0]));
-  } catch (e) { return []; }
+function discoSearch(q, lv) {
+  q = (q || '').trim().toLowerCase();
+  const out = [];
+  [1, 2, 3, 4, 5].forEach(L => {
+    if (lv && lv !== L) return;
+    chunkWords(WORDS[L] || [], TOTAL_DAYS).forEach((darr, di) => darr.forEach(w => {
+      if (!q || w.h.toLowerCase().includes(q) || (w.p || '').toLowerCase().includes(q) || (w.f || '').toLowerCase().includes(q) || (w.e || '').toLowerCase().includes(q)) out.push({ w, L, day: di + 1 });
+    }));
+  });
+  return out;
 }
+function discoWordCard(w, L, day) {
+  const lvObj = LEVELS.find(x => x.id === L);
+  return `<div class="db-word">
+    <div class="db-hz hanzi-font">${esc(w.h)}</div>
+    <div class="db-py">${esc(w.p)}</div>
+    <div class="db-tr">${esc(tr(w))}</div>
+    <div class="db-meta">${lvObj ? `<span style="color:${lvObj.color}">HSK ${L}</span> · ` : ''}${day ? t('disco.jour') + ' ' + day + ' · ' : ''}<button class="link" data-speak="${esc(w.h)}">🔊 ${t('disco.listen')}</button></div>
+  </div>`;
+}
+function bindSpeak() { $$('#app [data-speak]').forEach(b => b.addEventListener('click', () => speak(b.dataset.speak, 0.85))); }
+
 function viewDiscovery() {
-  const cat = DISCOVERY[discoState.cat];
+  const tabs = [['words', 'disco.tabWords'], ['encyclo', 'disco.tabEncyclo'], ['ai', 'disco.tabAI'], ['engines', 'disco.tabEngines']];
+  let body = '';
+  if (discoState.tab === 'words') body = discoViewWords();
+  else if (discoState.tab === 'encyclo') body = discoViewEncyclo();
+  else if (discoState.tab === 'ai') body = discoViewAI();
+  else body = discoViewEngines();
   return `
   <div style="padding-top:26px">
     <h1 class="t1">${t('disco.title')}</h1>
-    <p class="muted" style="margin-top:8px;max-width:640px;line-height:1.7">${t('disco.sub')}</p>
-    <div class="search-box">
-      <input id="ai-query" placeholder="${t('disco.placeholder')}" value="${esc(discoState.query)}">
-      <button class="btn" id="ai-go">${t('disco.explore')}</button>
+    <div class="cat-tabs" id="disco-tabs" style="margin-top:14px">
+      ${tabs.map(([id, k]) => `<button class="${discoState.tab === id ? 'on' : ''}" data-dtab="${id}">${t(k)}</button>`).join('')}
     </div>
-    <div class="cat-tabs" id="cat-tabs">
-      ${Object.keys(DISCOVERY).map(k => `<button class="${discoState.cat === k ? 'on' : ''}" data-cat="${k}">${DISCOVERY[k].icon} ${t(DISCOVERY[k].key)}</button>`).join('')}
-    </div>
-    <div class="entity-grid" id="entity-grid">
-      ${cat.items.map(t2 => `<div class="entity-card" data-entity="${esc(t2)}"><div class="em">${cat.icon}</div><div class="en">${esc(t2)}</div></div>`).join('')}
-    </div>
-    <div id="disco-detail"></div>
-    <h2 class="t2" style="margin-top:30px">${t('disco.engines')}</h2>
-    <p class="muted small" style="margin-top:6px">${t('disco.enginesSub')}</p>
-    <div class="engine-row" id="engine-row">
-      ${ENGINES.map(e => `<a class="engine-btn" href="${e.u}${encodeURIComponent(discoState.query || 'Chine')}" target="_blank" rel="noopener">${e.n}</a>`).join('')}
-    </div>
+    ${body}
   </div>`;
 }
-function engineLinks(query) {
-  return ENGINES.map(e => `<a class="engine-btn" href="${e.u}${encodeURIComponent(query)}" target="_blank" rel="noopener">${e.n}</a>`).join('');
+function discoViewWords() {
+  const st = discoWordCounts();
+  return `
+    <p class="muted" style="margin-top:14px;max-width:680px;line-height:1.7">${t('disco.dbSub', { total: st.total })}</p>
+    <div class="search-box" style="margin-top:16px">
+      <input id="db-query" placeholder="${t('disco.dbPlaceholder')}" value="${esc(discoState.query)}">
+      <button class="btn gold" id="db-go">🔍</button>
+    </div>
+    <div class="cat-tabs" id="db-lv" style="margin-top:12px">
+      <button class="${discoState.lv === 0 ? 'on' : ''}" data-lv="0">${t('disco.dbAll')}</button>
+      ${[1, 2, 3, 4, 5].map(L => `<button class="${discoState.lv === L ? 'on' : ''}" data-lv="${L}">HSK ${L}</button>`).join('')}
+    </div>
+    <p class="muted small" style="margin-top:12px">${t('disco.dbStats', { total: st.total, n1: st.counts[1], n2: st.counts[2], n3: st.counts[3], n4: st.counts[4], n5: st.counts[5] })}</p>
+    <div id="db-results"></div>`;
 }
-async function showDiscoDetail(query) {
-  discoState.query = query;
-  const box = $('#disco-detail');
-  box.innerHTML = `<div class="card pad" style="margin-top:20px"><div class="flex"><div style="font-size:26px" class="robot">🤖</div><div><div class="t2">${t('disco.exploring', { q: esc(query) })}</div><div class="muted small">${t('disco.searching')}</div></div></div></div>`;
-  const wiki = await wikiSummary(query);
-  const imgs = await commonsImages(query, 12);
-  const engineRow = engineLinks(query);
-  if (!wiki && !imgs.length) {
-    box.innerHTML = `
-      <div class="card pad" style="margin-top:20px">
-        <div class="t2">${t('disco.noResult')}</div>
-        <p class="muted small" style="margin-top:8px;line-height:1.6">${t('disco.noResultSub', { q: esc(query) })}</p>
-        <div class="engine-row" style="margin-top:12px">${engineRow}</div>
-      </div>`;
-    return;
-  }
-  box.innerHTML = `
-    <div class="card pad" style="margin-top:20px">
-      <div class="flex" style="justify-content:space-between;flex-wrap:wrap;gap:10px">
-        <div class="t2">✨ ${esc(wiki ? wiki.title : query)}</div>
-        <button class="btn ghost sm" data-speak-detail="${esc(query)}">${t('disco.listen')}</button>
+function discoViewEncyclo() {
+  if (discoState.topic) {
+    const e = ENCYCLO.find(x => x.id === discoState.topic);
+    if (!e) return '';
+    const paras = (e.txt[state.ui === 'en' ? 'en' : 'fr'] || e.txt.fr);
+    return `
+    <div class="card pad" style="margin-top:18px">
+      <button class="btn ghost sm" id="enc-back">${t('disco.encBack')}</button>
+      <div class="tac" style="margin-top:6px">
+        <div style="font-size:64px">${e.icon}</div>
+        <h2 class="t1" style="margin-top:10px">${esc(e.t.fr)}</h2>
+        <div class="hanzi-font" style="font-size:26px;color:var(--gold);margin-top:6px">${esc(e.q[2] || '')}</div>
       </div>
-      ${wiki ? `
-      <div class="wiki-panel" style="margin-top:14px">
-        ${wiki.img ? `<div><img src="${esc(wiki.img)}" alt="${esc(wiki.title)}" referrerpolicy="no-referrer" onerror="this.style.display='none'"></div>` : '<div></div>'}
-        <div>
-          <p style="line-height:1.75;font-size:14.5px">${esc((wiki.extract || '').slice(0, 900))}</p>
-          ${wiki.url ? `<a class="engine-btn" style="margin-top:12px" href="${esc(wiki.url)}" target="_blank" rel="noopener">${t('disco.readFull')}</a>` : ''}
-        </div>
-      </div>` : ''}
-      <div class="t3" style="margin-top:18px">${t('disco.photos')}</div>
-      <div class="img-grid">
-        ${imgs.length ? imgs.slice(0, 8).map(u => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'"></a>`).join('') : '<p class="muted small">' + t('disco.noImg') + '</p>'}
+      ${paras.map(p => `<p style="margin-top:18px;line-height:1.85;font-size:15px">${esc(p)}</p>`).join('')}
+      <div class="flex" style="margin-top:20px;gap:10px;flex-wrap:wrap">
+        <button class="btn" data-speak="${esc(e.q[2] || e.t.fr)}">🔊 ${t('disco.listen')}</button>
+        ${e.q.map(q2 => `<a class="engine-btn" href="https://www.baidu.com/s?wd=${encodeURIComponent(q2)}" target="_blank" rel="noopener">🔍 Baidu : ${esc(q2)}</a>`).join('')}
       </div>
-      <div class="t3" style="margin-top:18px">${t('disco.videos')}</div>
-      <div class="engine-row" style="margin-top:10px">${engineRow}</div>
     </div>`;
-  const spk = box.querySelector('[data-speak-detail]');
-  if (spk) spk.addEventListener('click', () => speak(query, 0.85));
+  }
+  return `
+    <p class="muted" style="margin-top:14px;max-width:680px;line-height:1.7">${t('disco.encSub')}</p>
+    <p class="muted small" style="margin-top:8px">${t('disco.encClick')}</p>
+    <div class="db-grid" id="enc-grid" style="margin-top:16px">
+      ${ENCYCLO.map(e => `<div class="enc-card" data-id="${e.id}"><div class="em">${e.icon}</div><div class="en">${esc(e.t.fr)}</div><div class="hanzi-font small" style="color:var(--gold)">${esc(e.q[2] || '')}</div></div>`).join('')}
+    </div>`;
+}
+function discoViewAI() {
+  return `
+    <p class="muted" style="margin-top:14px;max-width:680px;line-height:1.7">${t('disco.aiSub')}</p>
+    <div class="search-box" style="margin-top:16px">
+      <input id="ai-query" placeholder="${t('disco.aiPlaceholder')}">
+      <button class="btn gold" id="ai-go">${t('disco.aiAsk')}</button>
+    </div>
+    <div class="cat-tabs" id="ai-sugs" style="margin-top:12px">
+      <button data-q="${t('disco.aiPlaceholder').split('?')[0].replace('Ex : ', '').trim().split(' ')[0]} combien de mots ?">❓ ${state.ui === 'en' ? 'How many words?' : 'Combien de mots ?'}</button>
+      <button data-q="mots du jour 3">📅 ${state.ui === 'en' ? 'Day 3 words' : 'Mots du jour 3'}</button>
+      <button data-q="中">🀄 ${state.ui === 'en' ? 'Words with 中' : 'Mots avec 中'}</button>
+      <button data-q="niveau HSK">🎓 HSK</button>
+    </div>
+    <div id="ai-answer"></div>`;
+}
+function discoViewEngines() {
+  return `
+    <p class="muted" style="margin-top:14px;max-width:680px;line-height:1.7">${t('disco.enginesNote')}</p>
+    <div class="search-box" style="margin-top:16px">
+      <input id="engine-q" placeholder="${t('disco.enginesQuery')}" value="Chine">
+    </div>
+    <div class="engine-row" id="engine-row" style="margin-top:18px">
+      ${ENGINES.map(e => `<a class="engine-btn" data-base="${e.u}" href="${e.u}Chine" target="_blank" rel="noopener">${e.n}</a>`).join('')}
+    </div>`;
+}
+function renderAI(q) {
+  const box = $('#ai-answer');
+  if (!box) return;
+  const s = (q || '').trim();
+  let html = '';
+  if (/^(bonjour|bonsoir|salut|hello|hi|coucou|你好|您好|ni hao)/i.test(s)) html = `<p style="line-height:1.8">${t('disco.aiHi')}</p>`;
+  else if (/combien|how many|多少|nombre|count/i.test(s)) html = `<p style="line-height:1.8">${t('disco.aiCount', { n: discoWordCounts().total })}</p>`;
+  else {
+    const hits = discoSearch(s, 0);
+    if (hits.length) {
+      html = `<p class="muted" style="margin-bottom:12px">${t('disco.aiFound', { n: hits.length })}</p><div class="db-grid">${hits.slice(0, 8).map(h => discoWordCard(h.w, h.L, h.day)).join('')}</div>`;
+    } else {
+      const m = s.match(/(?:jour|day|j)\s*(\d{1,2})/i);
+      if (m && +m[1] >= 1 && +m[1] <= 30) {
+        const d = +m[1];
+        const words = [1, 2, 3, 4, 5].map(L => dayWords(L, d)).flat();
+        html = `<p class="muted" style="margin-bottom:12px">${t('disco.aiDay', { d })}</p><div class="db-grid">${words.slice(0, 12).map(w => discoWordCard(w, '', '')).join('')}</div>`;
+      } else html = `<p style="line-height:1.8">${t('disco.aiHelp')}</p>`;
+    }
+  }
+  box.innerHTML = `<div class="card pad" style="margin-top:16px"><div class="flex" style="gap:12px;align-items:flex-start"><div style="font-size:30px">🤖</div><div style="flex:1;min-width:0">${html}</div></div></div>`;
+  bindSpeak();
 }
 function bindDiscovery() {
-  $$('#cat-tabs button').forEach(b => b.addEventListener('click', () => {
-    discoState.cat = b.dataset.cat;
-    discoState.query = '';
-    render();
+  $$('#disco-tabs button').forEach(b => b.addEventListener('click', () => {
+    discoState.tab = b.dataset.dtab; discoState.topic = null; render();
   }));
-  $$('#entity-grid .entity-card').forEach(c => c.addEventListener('click', () => showDiscoDetail(c.dataset.entity)));
-  $('#ai-go').addEventListener('click', () => {
-    const q = $('#ai-query').value.trim();
-    if (q) showDiscoDetail(q);
-  });
-  $('#ai-query').addEventListener('keydown', e => {
-    if (e.key === 'Enter') { const q = e.target.value.trim(); if (q) showDiscoDetail(q); }
-  });
+  if (discoState.tab === 'words') {
+    const run = () => {
+      const q = $('#db-query') ? $('#db-query').value : discoState.query;
+      discoState.query = q;
+      const hits = discoSearch(q, discoState.lv);
+      const box = $('#db-results');
+      box.innerHTML = `<p class="muted" style="margin-top:16px">${t('disco.dbResults', { n: hits.length })}</p>
+        <div class="db-grid">${hits.slice(0, 60).map(h => discoWordCard(h.w, h.L, h.day)).join('')}</div>
+        ${hits.length ? '' : '<p class="muted">' + t('disco.dbNoRes') + '</p>'}`;
+      bindSpeak();
+    };
+    $('#db-go').addEventListener('click', run);
+    $('#db-query').addEventListener('keydown', e => { if (e.key === 'Enter') run(); });
+    $$('#db-lv button').forEach(b => b.addEventListener('click', () => { discoState.lv = +b.dataset.lv; run(); }));
+    run();
+  }
+  if (discoState.tab === 'encyclo') {
+    $$('#enc-grid .enc-card').forEach(c => c.addEventListener('click', () => { discoState.topic = c.dataset.id; render(); }));
+    const back = $('#enc-back'); if (back) back.addEventListener('click', () => { discoState.topic = null; render(); });
+    bindSpeak();
+  }
+  if (discoState.tab === 'ai') {
+    const run = () => { const q = $('#ai-query').value.trim(); if (q) renderAI(q); };
+    $('#ai-go').addEventListener('click', run);
+    $('#ai-query').addEventListener('keydown', e => { if (e.key === 'Enter') run(); });
+    $$('#ai-sugs button').forEach(b => b.addEventListener('click', () => { $('#ai-query').value = b.dataset.q; renderAI(b.dataset.q); }));
+  }
+  if (discoState.tab === 'engines') {
+    const fill = () => $$('#engine-row a').forEach(a => { a.href = a.dataset.base + encodeURIComponent(($('#engine-q').value || '').trim() || 'Chine'); });
+    $('#engine-q').addEventListener('input', fill);
+    fill();
+  }
 }
 
 /* ---------- MODAL ---------- */
