@@ -409,3 +409,306 @@ function openClozeExercise() {
     });
   });
 }
+
+/* ================= EXERCICE 6 : QCM (pinyin → caractères) ================= */
+function openQcmExercise() {
+  const day = dayWords(state.level, state.day);
+  const prev = prevDaysWords(state.level, state.day);
+  const bank = day.concat(prev);
+  const targets = shuffle(day.slice()).slice(0, Math.min(12, day.length));
+  let qi = 0, correct = 0;
+
+  openExScreen(t('act8.title'), t('act8.sub'), '', () => renderQ());
+
+  function renderQ() {
+    const w = targets[qi];
+    const distractors = shuffle(bank.filter(x => x.h !== w.h)).slice(0, 4);
+    const opts = shuffle([w].concat(distractors));
+    setRoundBadge(t('ex.mot') + ' ' + (qi + 1) + '/' + targets.length);
+    const body = $('#ex-screen .ex-body');
+    body.innerHTML = `
+      <div class="tac" style="margin-top:10px">
+        <p class="muted">${t('qcm.choose')}</p>
+        <div class="fc-hz hanzi-font" style="font-size:46px;color:var(--gold);margin:20px 0 10px">${esc(w.p)}</div>
+        <div class="answer-grid" id="qcm-grid" style="max-width:640px;margin:18px auto 0">
+          ${opts.map(o => `<button class="answer-card hanzi-font" data-h="${esc(o.h)}">${esc(o.h)}</button>`).join('')}
+        </div>
+      </div>`;
+    $$('#qcm-grid .answer-card').forEach(b => b.addEventListener('click', () => {
+      if (b.classList.contains('good') || b.classList.contains('bad')) return;
+      const ok = b.dataset.h === w.h;
+      if (ok) { correct++; b.classList.add('good'); soundOk(); }
+      else {
+        b.classList.add('bad'); soundBad();
+        $$('#qcm-grid .answer-card').forEach(x => { if (x.dataset.h === w.h) x.classList.add('good'); });
+      }
+      qi++;
+      setTimeout(() => {
+        if (qi < targets.length) renderQ();
+        else {
+          const score = Math.round(correct / targets.length * 100);
+          recordScore(state.level, state.day, 'qcm', 'go', score);
+          scoreScreen(t('act8.title'), score, t('ex.answersOk', { a: correct, b: targets.length }), () => openQcmExercise());
+        }
+      }, ok ? 700 : 1500);
+    }));
+  }
+}
+
+/* ================= EXERCICE 7 : RAPIDITÉ 10 s (caractère → traduction) ================= */
+function openRapidExercise() {
+  const day = dayWords(state.level, state.day);
+  const targets = pick(day, Math.min(10, day.length));
+  let qi = 0, knew = 0, missed = 0, timer = null, done = false;
+
+  openExScreen(t('act9.title'), t('act9.sub'), '', () => renderR());
+
+  function renderR() {
+    const w = targets[qi];
+    done = false;
+    setRoundBadge(t('ex.mot') + ' ' + (qi + 1) + '/' + targets.length);
+    const body = $('#ex-screen .ex-body');
+    body.innerHTML = `
+      <div class="tac">
+        <p class="muted">${t('rapid.inst')}</p>
+        <div class="fc-wrap" style="max-width:340px;margin-top:20px">
+          <div class="flashcard" style="height:200px;cursor:default">
+            <div class="fc-face fc-front"><div class="fc-hz hanzi-font">${esc(w.h)}</div><div class="fc-py">${esc(w.p)}</div></div>
+          </div>
+        </div>
+        <div class="countdown" style="max-width:340px;margin:20px auto 0"><i id="cd-bar" style="width:100%"></i></div>
+        <div class="small muted" id="cd-txt">10 s</div>
+        <button class="btn ghost sm" style="margin-top:16px" id="rapid-show">${t('rapid.reveal')}</button>
+      </div>`;
+    const t0 = Date.now(); let remain = 10;
+    const bar = $('#cd-bar'), txt = $('#cd-txt');
+    clearInterval(timer);
+    timer = setInterval(() => {
+      remain = 10 - (Date.now() - t0) / 1000;
+      if (remain <= 0) { clearInterval(timer); if (!done) { done = true; reveal(); } return; }
+      bar.style.width = (remain / 10 * 100) + '%';
+      txt.textContent = remain.toFixed(1) + ' s';
+    }, 100);
+    $('#rapid-show').addEventListener('click', () => { if (!done) { done = true; reveal(); } });
+
+    function reveal() {
+      clearInterval(timer);
+      const body2 = $('#ex-screen .ex-body');
+      body2.innerHTML = `
+        <div class="tac">
+          <div class="fc-wrap" style="max-width:340px;margin-top:10px">
+            <div class="flashcard" style="height:200px;cursor:default">
+              <div class="fc-face fc-front"><div class="fc-hz hanzi-font">${esc(w.h)}</div><div class="fc-py">${esc(w.p)}</div></div>
+            </div>
+          </div>
+          <div class="t2" style="margin-top:16px">${esc(tr(w))}</div>
+          <div class="flex" style="justify-content:center;gap:12px;margin-top:22px">
+            <button class="btn" style="background:linear-gradient(135deg,#d33,#e63946)" id="rp-no">${t('cards.review')}</button>
+            <button class="btn" style="background:linear-gradient(135deg,#2fae7a,var(--jade))" id="rp-yes">${t('cards.knew')}</button>
+          </div>
+        </div>`;
+      $('#rp-yes').addEventListener('click', () => { knew++; soundOk(); next(); });
+      $('#rp-no').addEventListener('click', () => { missed++; soundBad(); next(); });
+    }
+    function next() {
+      qi++;
+      if (qi < targets.length) renderR();
+      else {
+        const score = Math.round(knew / targets.length * 100);
+        recordScore(state.level, state.day, 'rapid', 'go', score);
+        scoreScreen(t('act9.title'), score, t('ex.knownFirst', { a: knew, b: targets.length, r: missed }), () => openRapidExercise());
+      }
+    }
+  }
+}
+
+/* ================= EXERCICE 8 : ÉCRITURE 10 s (traduction → caractères) ================= */
+function openWriteExercise() {
+  const day = dayWords(state.level, state.day);
+  const poolWords = day.concat(prevDaysWords(state.level, state.day));
+  const targets = pick(day, Math.min(8, day.length));
+  let qi = 0, correct = 0, timer = null, done = false;
+
+  openExScreen(t('act10.title'), t('act10.sub'), '', () => renderW());
+
+  function renderW() {
+    const w = targets[qi];
+    const chars = w.h.split('');
+    const nd = Math.max(3, 8 - chars.length);
+    const decoyChars = [];
+    shuffle(poolWords.filter(x => x.h !== w.h)).some(x => {
+      x.h.split('').forEach(c => { if (!chars.includes(c) && !decoyChars.includes(c) && decoyChars.length < nd) decoyChars.push(c); });
+      return decoyChars.length >= nd;
+    });
+    const tiles = shuffle(chars.concat(decoyChars));
+    done = false;
+    setRoundBadge(t('ex.mot') + ' ' + (qi + 1) + '/' + targets.length);
+    const body = $('#ex-screen .ex-body');
+    body.innerHTML = `
+      <div class="tac">
+        <p class="muted">${t('write.inst')}</p>
+        <div class="builder-target" style="margin-top:16px">
+          <div class="btr" style="font-size:24px;color:var(--txt);font-weight:700">${esc(tr(w))}</div>
+          <div class="builder-slots" id="builder-slots">${chars.map((c, i) => `<div class="builder-slot" data-slot="${i}"></div>`).join('')}</div>
+        </div>
+        <div class="countdown" style="max-width:420px;margin:8px auto 0"><i id="cd-bar" style="width:100%"></i></div>
+        <div class="small muted" id="cd-txt">10 s</div>
+        <div class="tile-pool" id="tile-pool">${tiles.map(c => `<button class="tile hanzi-font" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+        <div class="flex" style="justify-content:center;margin-top:16px;gap:12px">
+          <button class="btn ghost" id="btn-undo2">${t('ex.erase')}</button>
+          <button class="btn" id="btn-check" disabled>${t('ex.verify')}</button>
+        </div>
+      </div>`;
+    const slots = $$('#builder-slots .builder-slot');
+    let filled = [];
+    function sync() {
+      slots.forEach((s, i) => { s.textContent = filled[i] || ''; s.classList.toggle('filled', !!filled[i]); });
+      $('#btn-check').disabled = filled.length !== chars.length;
+    }
+    $$('#tile-pool .tile').forEach(t => t.addEventListener('click', () => {
+      if (done || filled.length >= chars.length || t.classList.contains('used')) return;
+      t.classList.add('used'); filled.push(t.dataset.c); soundClick(); sync();
+    }));
+    slots.forEach(s => s.addEventListener('click', () => {
+      if (done || !s.classList.contains('filled')) return;
+      const i = +s.dataset.slot; const c = filled[i]; filled.splice(i, 1);
+      const t = $$('#tile-pool .tile').find(x => x.dataset.c === c && x.classList.contains('used'));
+      if (t) t.classList.remove('used');
+      sync();
+    }));
+    $('#btn-undo2').addEventListener('click', () => {
+      if (done) return;
+      filled.length = 0; $$('#tile-pool .tile').forEach(x => x.classList.remove('used')); sync();
+    });
+    const t0 = Date.now(); let remain = 10;
+    const bar = $('#cd-bar'), txt = $('#cd-txt');
+    clearInterval(timer);
+    timer = setInterval(() => {
+      remain = 10 - (Date.now() - t0) / 1000;
+      if (remain <= 0) { clearInterval(timer); if (!done) { done = true; answer(false); } return; }
+      bar.style.width = (remain / 10 * 100) + '%';
+      txt.textContent = remain.toFixed(1) + ' s';
+    }, 100);
+    function answer(good) {
+      clearInterval(timer);
+      if (good) { correct++; soundOk(); } else soundBad();
+      const body2 = $('#ex-screen .ex-body');
+      body2.innerHTML = `
+        <div class="score-screen">
+          <div style="font-size:52px">${good ? '✅' : '⏰'}</div>
+          <p style="margin-top:12px;font-weight:700;font-size:17px">${good ? t('ex.goodWord') : t('write.timeout')}</p>
+          <p class="hanzi-font" style="font-size:34px;margin-top:8px">${esc(w.h)}</p>
+          <p class="muted" style="margin-top:6px">${esc(w.p)} — ${esc(tr(w))}</p>
+          <button class="btn" style="margin-top:22px" id="btn-nextw">${qi + 1 < targets.length ? t('ex.next') : t('ex.final')}</button>
+        </div>`;
+      $('#btn-nextw').addEventListener('click', () => {
+        if (qi + 1 < targets.length) { qi++; renderW(); }
+        else {
+          const score = Math.round(correct / targets.length * 100);
+          recordScore(state.level, state.day, 'write', 'go', score);
+          scoreScreen(t('act10.title'), score, t('ex.wordsOk', { a: correct, b: targets.length }), () => openWriteExercise());
+        }
+      });
+    }
+    $('#btn-check').addEventListener('click', () => {
+      if (done) return;
+      const ok = filled.join('') === w.h;
+      done = true;
+      answer(ok);
+    });
+  }
+}
+
+/* ================= EXERCICE 9 : PHRASES À COMPLÉTER (4 niveaux) ================= */
+function openPhraseExercise(tier) {
+  const day = dayWords(state.level, state.day);
+  const prev = prevDaysWords(state.level, state.day);
+  const cfg = {
+    t1: { n: 4, dist: 4, hint: 'both', prev: false },
+    t2: { n: 6, dist: 5, hint: 'pinyin', prev: false },
+    t3: { n: 6, dist: 6, hint: 'trad', prev: false },
+    t4: { n: 8, dist: 8, hint: 'trad', prev: true },
+  }[tier];
+  const n = Math.min(cfg.n, day.length);
+  const words = pick(day, n);
+  const decoyBank = shuffle(day.filter(w => !words.includes(w)).concat(cfg.prev ? prev : []));
+  const decoys = decoyBank.slice(0, Math.min(cfg.dist, decoyBank.length));
+  const pool = shuffle(words.concat(decoys));
+  const frames = [
+    () => `请在句中用这个词：<slot>。`,
+    () => `请写出这个词：<slot>。`,
+    () => `老师写了：<slot>。`,
+    () => `这个词是：<slot>。`,
+    () => `请记住：<slot>。`,
+    () => `今天学的词：<slot>。`,
+  ];
+  function hintOf(w) {
+    if (cfg.hint === 'both') return `（${esc(w.p)} · ${esc(tr(w))}）`;
+    if (cfg.hint === 'pinyin') return `（${esc(w.p)}）`;
+    return `（${esc(tr(w))}）`;
+  }
+
+  openExScreen(t('act11.title'), t('act11.sub') + ' · ' + tier.toUpperCase(), '', () => {
+    setRoundBadge(t('ex.trous', { n: words.length }));
+    const body = $('#ex-screen .ex-body');
+    body.innerHTML = `
+      <div class="cloze-text hanzi-font" id="cloze-text">
+        ${words.map((w, i) => `<p style="margin-bottom:12px">${i + 1}. ${frames[i % frames.length]().replace('<slot>', `<span class="cloze-slot empty" data-i="${i}">····</span>`)}${hintOf(w)}</p>`).join('')}
+      </div>
+      <p class="muted tac" style="margin-top:16px">${t('ex.clickHole')}</p>
+      <div class="cloze-pool" id="cloze-pool">
+        ${pool.map(w => `<button class="cloze-chip hanzi-font" data-w="${esc(w.h)}">${esc(w.h)}</button>`).join('')}
+      </div>
+      <div class="flex" style="justify-content:center;margin-top:22px;gap:12px">
+        <button class="btn ghost" id="btn-clr">${t('ex.clear')}</button>
+        <button class="btn" id="btn-ver" disabled>${t('ex.verify')}</button>
+      </div>`;
+    let active = null;
+    const slots = $$('#cloze-text .cloze-slot');
+    function sync() { $('#btn-ver').disabled = slots.some(s => s.classList.contains('empty')); }
+    slots.forEach(s => s.addEventListener('click', () => {
+      slots.forEach(x => x.style.outline = 'none');
+      active = s;
+      s.style.outline = '2px solid var(--gold)';
+    }));
+    $$('#cloze-pool .cloze-chip').forEach(c => c.addEventListener('click', () => {
+      if (!active || c.classList.contains('used')) return;
+      active.textContent = c.dataset.w;
+      active.classList.remove('empty');
+      active.dataset.ans = c.dataset.w;
+      c.classList.add('used');
+      soundClick();
+      active = null;
+      slots.forEach(x => x.style.outline = 'none');
+      sync();
+    }));
+    slots.forEach(s => s.addEventListener('dblclick', () => {
+      if (s.classList.contains('empty')) return;
+      const w = s.dataset.ans;
+      const chip = $$('#cloze-pool .cloze-chip').find(c => c.dataset.w === w && c.classList.contains('used'));
+      if (chip) chip.classList.remove('used');
+      s.textContent = '····'; s.classList.add('empty'); delete s.dataset.ans;
+      sync();
+    }));
+    $('#btn-clr').addEventListener('click', () => {
+      slots.forEach(s => { s.textContent = '····'; s.classList.add('empty'); s.classList.remove('wrong'); delete s.dataset.ans; });
+      $$('#cloze-pool .cloze-chip').forEach(c => c.classList.remove('used'));
+      sync();
+    });
+    $('#btn-ver').addEventListener('click', () => {
+      let ok = 0;
+      slots.forEach(s => {
+        const i = +s.dataset.i;
+        const good = s.dataset.ans === words[i].h;
+        if (good) { ok++; s.classList.add('good'); }
+        else { s.classList.add('wrong'); s.textContent = words[i].h; }
+      });
+      const score = Math.round(ok / words.length * 100);
+      if (score >= PASS_SCORE) soundOk(); else soundBad();
+      setTimeout(() => {
+        recordScore(state.level, state.day, 'phrase', tier, score);
+        scoreScreen(t('act11.title'), score, t('ex.holesOk', { a: ok, b: words.length }), () => openPhraseExercise(tier));
+      }, 1200);
+    });
+  });
+}

@@ -194,7 +194,7 @@ function dayStats(level, day) {
   const p = getProgress();
   const lv = p.levels[level] || {};
   const d = lv.days ? (lv.days[day] || {}) : {};
-  const acts = ['ex1', 'ex2', 'ex3', 'ex4', 'ex5', 'robot', 'cards'];
+  const acts = ['ex1', 'ex2', 'ex3', 'ex4', 'ex5', 'qcm', 'rapid', 'write', 'phrase', 'review', 'robot', 'cards'];
   let done = 0;
   acts.forEach(a => { if (d[a] && typeof d[a] === 'object' && Object.keys(d[a]).length) done++; });
   return { data: d, done, total: acts.length, pct: Math.round(done / acts.length * 100) };

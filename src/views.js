@@ -521,23 +521,32 @@ function viewDay() {
 
     <h2 class="t2" style="margin-top:30px">🎯 ${t('learn.activitiesTitle')}</h2>
     <div class="act-grid">
-      ${actCard(1, '🔗', t('act1.title'), t('act1.sub'), t('act1.desc'), d.ex1, ['t1', 't2', 't3'], 'ex1', 'pinyin')}
-      ${actCard(2, '🧩', t('act2.title'), t('act2.sub'), t('act2.desc'), d.ex2, ['t1', 't2', 't3'], 'ex2', 'trad')}
-      ${actCard(3, '🌀', t('act3.title'), t('act3.sub'), t('act3.desc'), d.ex3, ['go'], 'ex3', '')}
-      ${actCard(4, '✍️', t('act4.title'), t('act4.sub'), t('act4.desc'), d.ex4, ['go'], 'ex4', '')}
-      ${actCard(5, '📝', t('act5.title'), t('act5.sub'), t('act5.desc'), d.ex5, ['go'], 'ex5', '')}
-      ${actCard(6, '🤖', t('act6.title'), t('act6.sub'), t('act6.desc'), d.robot, ['best'], 'robot', '')}
-      ${actCard(7, '🃏', t('act7.title'), t('act7.sub'), t('act7.desc'), d.cards, ['best'], 'cards', '')}
+      ${ACTIVITIES.map((a, idx) => actCard(idx + 1, a[1], t(a[2] + '.title'), t(a[2] + '.sub'), t(a[2] + '.desc'), d[a[0]], a[3], a[0], a[4])).join('')}
     </div>
   </div>`;
 }
+const ACTIVITIES = [
+  ['ex1', '🔗', 'act1', ['t1', 't2', 't3'], 'pinyin'],
+  ['ex2', '🧩', 'act2', ['t1', 't2', 't3'], 'trad'],
+  ['ex3', '🌀', 'act3', ['go'], ''],
+  ['ex4', '✍️', 'act4', ['go'], ''],
+  ['ex5', '📝', 'act5', ['go'], ''],
+  ['qcm', '❓', 'act8', ['go'], ''],
+  ['rapid', '⚡', 'act9', ['go'], ''],
+  ['write', '🖊️', 'act10', ['go'], ''],
+  ['phrase', '📜', 'act11', ['t1', 't2', 't3', 't4'], ''],
+  ['review', '🔁', 'act12', ['t1', 't2', 't3'], ''],
+  ['robot', '🤖', 'act6', ['best'], ''],
+  ['cards', '🃏', 'act7', ['best'], ''],
+];
 function actCard(n, icon, title, subtitle, desc, data, keys, activity, mode) {
+  const SEQ = ['ex1', 'ex2', 'phrase', 'review'];
+  const seq = SEQ.includes(activity);
   const tiers = keys.map(k => {
+    const idx = keys.indexOf(k);
     const sc = data && data[k];
-    const lock = (activity === 'ex1' || activity === 'ex2')
-      ? ((k === 't2' && !(data && data.t1 >= PASS_SCORE)) || (k === 't3' && !(data && data.t2 >= PASS_SCORE)))
-      : false;
-    const label = k === 't1' ? 'T1' : k === 't2' ? 'T2' : k === 't3' ? 'T3' : t('act.play');
+    const lock = seq ? (idx > 0 && !(data && data[keys[idx - 1]] >= PASS_SCORE)) : false;
+    const label = k === 't1' ? 'T1' : k === 't2' ? 'T2' : k === 't3' ? 'T3' : k === 't4' ? 'T4' : t('act.play');
     const stateClass = lock ? 'locked' : (sc !== undefined ? 'done' : 'on');
     const txt = lock ? '🔒 ' + label : (sc !== undefined ? label + ' · ' + sc + '%' : '▶ ' + label);
     return `<button class="tier-chip ${stateClass}" data-act="${activity}" data-key="${k}" data-mode="${mode}" ${lock ? 'disabled' : ''}>${txt}</button>`;
@@ -577,6 +586,11 @@ function bindLearn() {
     else if (activity === 'ex3') openPairsExercise();
     else if (activity === 'ex4') openBuilderExercise();
     else if (activity === 'ex5') openClozeExercise();
+    else if (activity === 'qcm') openQcmExercise();
+    else if (activity === 'rapid') openRapidExercise();
+    else if (activity === 'write') openWriteExercise();
+    else if (activity === 'phrase') openPhraseExercise(key);
+    else if (activity === 'review') openReviewGame(key);
     else if (activity === 'robot') openRobotGame();
     else if (activity === 'cards') openCardsGame();
   }));
