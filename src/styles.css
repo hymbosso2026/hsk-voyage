@@ -440,8 +440,13 @@ a:hover{text-decoration:underline}
   .t1{font-size:26px}
   .hero{padding:30px 24px}
   .hero .hanzi-bg{font-size:120px}
-  .word-row{grid-template-columns:36px 1fr 1fr 44px}
-  .word-row .tr{display:none}
+  .word-row{grid-template-columns:1fr;gap:5px;padding:14px 16px;position:relative}
+  .word-row:first-child{display:none}
+  .word-row .idx{display:none}
+  .word-row .hz{font-size:22px}
+  .word-row .py{font-size:14px}
+  .word-row .tr{display:block;font-size:14.5px;color:var(--txt2);padding-right:46px;line-height:1.45}
+  .word-row .spk{position:absolute;top:10px;right:12px}
   .wiki-panel{grid-template-columns:1fr}
   .link-cols{grid-template-columns:1fr 1fr;gap:12px}
   .answer-grid{grid-template-columns:repeat(2,1fr)}
